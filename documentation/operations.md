@@ -21,8 +21,9 @@ Endpoints:
 `platform-migrate` runs once per compose invocation and exits; platform then
 starts with `PLATFORM_FLYWAY_ENABLED=false`. The same `POSTGRES_USER`/
 `POSTGRES_PASSWORD` is the single platform database user for local runtime and
-migration; production uses the same single-user contract with explicit
-schema/table grants and `studio` membership if not owner/superuser.
+migration; production uses the same single-user contract and must make that
+user the schema/database owner (or superuser) for future DDL, with `studio`
+membership if not already covered by ownership.
 
 ## Checks
 

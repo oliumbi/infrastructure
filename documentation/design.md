@@ -17,9 +17,7 @@
 - Platform owns schema/migrations; infrastructure triggers the one-shot
   `--migrate` job with the platform database user before starting platform and
   gates rollout on its success. No startup migration.
-- One platform database user owns/accesses all schemas (runtime + migration);
-  legacy NOLOGIN roles/RLS are not a runtime isolation boundary. Backup,
-  restore and monitoring are explicit database-access exceptions.
+- One platform database user owns/accesses all schemas (runtime + migration) and must own schemas/tables or be superuser for future DDL; legacy NOLOGIN roles/RLS are not a runtime isolation boundary. Backup, restore and monitoring are explicit database-access exceptions.
 - Cleanup/retention runs inside platform (enabled by default, including
   expired-session purge); infrastructure only triggers/schedules host cleanup.
 - Caddy terminates TLS, enforces security headers/rate limits and routes host
