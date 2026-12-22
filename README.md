@@ -19,8 +19,13 @@ docker compose -f compose.local.yaml --env-file .env.local up -d --build
 
 Local services: PostgreSQL (platform database, migrations run by platform on startup),
 Mailpit UI at <http://localhost:8025>, platform API at <http://localhost:8080>
-(`/actuator/health`, `/v3/api-docs`, `/docs`). Web services will be added once the
-web repository extraction lands.
+(`/actuator/health`, `/v3/api-docs`, `/docs`), Studio at <http://localhost:8000>
+and public sites at <http://localhost:8001>–<http://localhost:8004>
+(jublawoma, unclet, zelglihof, oliumbi). Web containers receive only
+`PLATFORM_URL`; no database credentials are passed to web.
+
+For frontend-only work run platform infrastructure in Docker and
+`pnpm dev:<site>` from `../web` with `PLATFORM_URL=http://localhost:8080`.
 
 ## Rules
 

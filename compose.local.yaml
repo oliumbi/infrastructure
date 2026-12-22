@@ -53,11 +53,83 @@ services:
       - media-data:/media
     ports:
       - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
     depends_on:
       postgres:
         condition: service_healthy
       mailpit:
         condition: service_started
+
+  studio:
+    build:
+      context: ../web
+      dockerfile: sites/studio/Dockerfile
+    environment:
+      PLATFORM_URL: http://platform:8080
+      PLATFORM_TIMEOUT_MS: ${PLATFORM_TIMEOUT_MS:-5000}
+      STUDIO_SECURE_COOKIES: ${STUDIO_SECURE_COOKIES:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      platform:
+        condition: service_healthy
+
+  jublawoma:
+    build:
+      context: ../web
+      dockerfile: sites/jublawoma/Dockerfile
+    environment:
+      PLATFORM_URL: http://platform:8080
+      PLATFORM_TIMEOUT_MS: ${PLATFORM_TIMEOUT_MS:-5000}
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      platform:
+        condition: service_healthy
+
+  unclet:
+    build:
+      context: ../web
+      dockerfile: sites/unclet/Dockerfile
+    environment:
+      PLATFORM_URL: http://platform:8080
+      PLATFORM_TIMEOUT_MS: ${PLATFORM_TIMEOUT_MS:-5000}
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      platform:
+        condition: service_healthy
+
+  zelglihof:
+    build:
+      context: ../web
+      dockerfile: sites/zelglihof/Dockerfile
+    environment:
+      PLATFORM_URL: http://platform:8080
+      PLATFORM_TIMEOUT_MS: ${PLATFORM_TIMEOUT_MS:-5000}
+    ports:
+      - "127.0.0.1:8003:8003"
+    depends_on:
+      platform:
+        condition: service_healthy
+
+  oliumbi:
+    build:
+      context: ../web
+      dockerfile: sites/oliumbi/Dockerfile
+    environment:
+      PLATFORM_URL: http://platform:8080
+      PLATFORM_TIMEOUT_MS: ${PLATFORM_TIMEOUT_MS:-5000}
+    ports:
+      - "127.0.0.1:8004:8004"
+    depends_on:
+      platform:
+        condition: service_healthy
 
 volumes:
   postgres-data:
