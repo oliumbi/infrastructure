@@ -17,12 +17,15 @@ cp .env.local.example .env.local
 docker compose -f compose.local.yaml --env-file .env.local up -d --build
 ```
 
-Local services: PostgreSQL (platform database, migrations run by platform on startup),
-Mailpit UI at <http://localhost:8025>, platform API at <http://localhost:8080>
-(`/actuator/health`, `/v3/api-docs`, `/docs`), Studio at <http://localhost:8000>
-and public sites at <http://localhost:8001>–<http://localhost:8004>
+Local services: PostgreSQL (platform database; migrations run by the one-shot
+`platform-migrate` service before platform starts), Mailpit UI at
+<http://localhost:8025>, platform API at <http://localhost:8080>
+(`/actuator/health`, `/v3/api-docs`, `/docs` in the local dev profile), Studio at
+<http://localhost:8000> and public sites at <http://localhost:8001>–<http://localhost:8004>
 (jublawoma, unclet, zelglihof, oliumbi). Web containers receive only
-`PLATFORM_URL`; no database credentials are passed to web.
+`PLATFORM_URL`; no database credentials are passed to web. One platform database
+user (`POSTGRES_USER`) accesses all schemas for runtime and migration; legacy
+per-site roles/RLS remain schema objects, not runtime isolation.
 
 For frontend-only work run platform infrastructure in Docker and
 `pnpm dev:<site>` from `../web` with `PLATFORM_URL=http://localhost:8080`.
@@ -43,7 +46,7 @@ docker compose -f compose.local.yaml --env-file .env.local up -d --build
 ## Rules
 
 - App repos own Dockerfiles/build/tests; infrastructure owns runtime config, secrets, deployment and manifest.
-- Platform owns migrations; infrastructure triggers the platform one-shot migration command with a separate migration role.
-- Backup/restore/monitoring are explicit DB-access exceptions; runtime app roles stay least-privilege.
+- Platform owns migrations; infrastructure triggers the one-shot `--migrate` command before rollout and gates startup on it.
+- One platform database user with access to all schemas is the accepted runtime/migration role model; backup/restore/monitoring remain explicit DB-access exceptions.
 - Cleanup/retention runs inside platform; infrastructure only triggers/schedules and cleans host artifacts.
 - Release tags use `vMAJOR.MINOR.PATCH`.

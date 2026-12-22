@@ -23,6 +23,20 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  platform-migrate:
+    build:
+      context: ../platform
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://postgres:5432/${POSTGRES_DB:-platform}
+      PLATFORM_DATABASE_USER: ${POSTGRES_USER:-platform}
+      PLATFORM_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-platform_password}
+    command: ["--migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   platform:
     build:
       context: ../platform
@@ -31,6 +45,7 @@ services:
       DATABASE_URL: postgresql://postgres:5432/${POSTGRES_DB:-platform}
       PLATFORM_DATABASE_USER: ${POSTGRES_USER:-platform}
       PLATFORM_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-platform_password}
+      PLATFORM_FLYWAY_ENABLED: "false"
       ASSETS_STORAGE_ROOT: /media
       MESSAGING_SMTP_HOST: mailpit
       MESSAGING_SMTP_PORT: 1025
@@ -62,6 +77,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      platform-migrate:
+        condition: service_completed_successfully
       mailpit:
         condition: service_started
 
