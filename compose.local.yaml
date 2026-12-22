@@ -1,0 +1,64 @@
+name: oliumbi-local
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-platform}
+      POSTGRES_USER: ${POSTGRES_USER:-platform}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-platform_password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-platform} -d ${POSTGRES_DB:-platform}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  platform:
+    build:
+      context: ../platform
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://postgres:5432/${POSTGRES_DB:-platform}
+      PLATFORM_DATABASE_USER: ${POSTGRES_USER:-platform}
+      PLATFORM_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-platform_password}
+      ASSETS_STORAGE_ROOT: /media
+      MESSAGING_SMTP_HOST: mailpit
+      MESSAGING_SMTP_PORT: 1025
+      MESSAGING_SMTP_AUTH: "false"
+      MESSAGING_SMTP_TLS: "false"
+      MESSAGING_SMTP_TLS_REQUIRED: "false"
+      MESSAGING_SENDER_EMAIL: ${MESSAGING_SENDER_EMAIL:-root@oliumbi.ch}
+      MESSAGING_NEWSLETTER_SMTP_HOST: mailpit
+      MESSAGING_NEWSLETTER_SMTP_PORT: 1025
+      MESSAGING_NEWSLETTER_SMTP_AUTH: "false"
+      MESSAGING_NEWSLETTER_SMTP_TLS: "false"
+      MESSAGING_NEWSLETTER_SMTP_TLS_REQUIRED: "false"
+      MESSAGING_NEWSLETTER_SENDER_EMAIL: ${ZELGLIHOF_NEWSLETTER_EMAIL:-newsletter@zelglihof-maegenwil.ch}
+      ZELGLIHOF_REQUESTS_EMAIL: ${ZELGLIHOF_REQUESTS_EMAIL:-hof@zelglihof-maegenwil.ch}
+      ZELGLIHOF_PUBLIC_URL: ${ZELGLIHOF_PUBLIC_URL:-http://localhost:8003}
+      UNCLET_REQUESTS_EMAIL: ${UNCLET_REQUESTS_EMAIL:-info@uncle-t.ch}
+      MESSAGING_WORKER_INITIAL_DELAY_MS: ${MESSAGING_WORKER_INITIAL_DELAY_MS:-5000}
+      SPRING_PROFILES_ACTIVE: dev
+    volumes:
+      - media-data:/media
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  postgres-data:
+  media-data:

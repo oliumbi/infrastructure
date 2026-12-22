@@ -10,6 +10,18 @@ Deployment, hosts, Caddy, monitoring, backups, secrets and environment manifests
 - Environment manifest pinning exact platform/web image tags and versions per environment
 - Explicit backup/restore/monitoring/migration access contracts
 
+## Local development
+
+```sh
+cp .env.local.example .env.local
+docker compose -f compose.local.yaml --env-file .env.local up -d --build
+```
+
+Local services: PostgreSQL (platform database, migrations run by platform on startup),
+Mailpit UI at <http://localhost:8025>, platform API at <http://localhost:8080>
+(`/actuator/health`, `/v3/api-docs`, `/docs`). Web services will be added once the
+web repository extraction lands.
+
 ## Rules
 
 - App repos own Dockerfiles/build/tests; infrastructure owns runtime config, secrets, deployment and manifest.
