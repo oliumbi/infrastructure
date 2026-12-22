@@ -2,7 +2,7 @@
 
 Deployment, hosts, Caddy, monitoring, backups, secrets and environment manifests for OliUmbi projects.
 
-**Status:** Reserved for extraction — current configuration lives in `../apps/ansible`, `../apps/infrastructure` and deployment docs. Extraction happens after the platform/web contracts are proven (or as a small pilot for other projects).
+**Status:** Local development stack implemented (`compose.local.yaml` for platform, PostgreSQL, Mailpit and all five web sites). Production deployment configuration (Ansible, Caddy, monitoring, backups, environment manifest) still lives in `../apps` pending the infrastructure extraction phase; no production deployment was changed during the local split implementation.
 
 ## What this repo will own
 
