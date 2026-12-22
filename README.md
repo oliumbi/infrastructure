@@ -27,6 +27,19 @@ and public sites at <http://localhost:8001>–<http://localhost:8004>
 For frontend-only work run platform infrastructure in Docker and
 `pnpm dev:<site>` from `../web` with `PLATFORM_URL=http://localhost:8080`.
 
+## Commands
+
+```powershell
+docker compose -f compose.local.yaml --env-file .env.local.example config
+docker compose -f compose.local.yaml --env-file .env.local up -d --build
+```
+
+## Documentation
+
+- [documentation/README.md](documentation/README.md) — decisions, design,
+  features, operations and assumptions.
+- Workspace standards: `../standards`.
+
 ## Rules
 
 - App repos own Dockerfiles/build/tests; infrastructure owns runtime config, secrets, deployment and manifest.
