@@ -144,3 +144,45 @@ reconciling a drill.
   bootstrap credential sheet mismatch; disposable identity and local target
   instead of production identity and from-zero host; Caddy/DNS-01/TLS, deploy
   workflow rollout gate and post-restore backup pull not exercised.
+
+## Production-backup offline drill (2026-12-23)
+
+**Ran entirely on a disposable workstation target; production was not restored,
+stopped, migrated or modified.** The only production action was the approved
+backup script invocation; production stayed online and all public sites/Studio
+responded normally afterwards.
+
+- **Backup:** production backup script completed (database dump, media archive,
+  manifest, checksums, encryption), rotated to the configured three copies, and
+  all production containers remained healthy with public endpoints 200.
+- **Workstation verification:** archive copied off the encrypted server copy,
+  decrypted with the production recovery identity, outer tar verified, and
+  `sha256sum -c SHA256SUMS` passed for all manifest entries.
+- **Restore target:** fresh disposable local PostgreSQL 18 container; production
+  schema head V017 (16 migrations) restored. Globals hit the same bare-cluster
+  grantor failure and the same documented workaround was applied. `--migrate`
+  with the current platform image validated 16 migrations and completed as a
+  no-op at V017; `postgres/runtime-role.sql` provisioned the runtime DML-only
+  role (DML/`studio` membership confirmed, schema DDL denied).
+- **Runtime:** current platform image against the restored snapshot and restored
+  media: health UP, `/actuator/prometheus` 404; all public site reads returned
+  200 (Jublawoma events/home/stories/detail/members/donations, Unclet
+  showcases/detail/reviews, Zelglihof products/promotions/latest); restored
+  image bytes matched the stored variant sha256; durable analytics POST added
+  one view; public Unclet inquiry submission persisted +1 with notification rows.
+- **Studio and browser:** a temporary drill admin was inserted only into the
+  disposable restored copy; session create/validate/list accounts/messages/
+  traffic/logout/401 recheck passed; a synthetic PNG upload returned 201 with 7
+  variants and its public fetch 200, incrementing image and audit rows; headless
+  Chrome verified Studio login/dashboard/cookie/logout and public home pages
+  plus restored story/showcase content pages with no uncaught errors.
+- **Reconciliation:** every restored table row count matched the source except
+  one live `analytics.view_daily` row written between backup and source count;
+  restored media aggregate file count, bytes and combined SHA-256 matched the
+  production source exactly.
+- **Limits/deviations:** production snapshot is V017, so this drill proves
+  no-op forward compatibility and real-data compatibility (V012→V017 upgrade
+  remains covered by the test-host drill); production admin credentials were
+  not used; from-zero host, Caddy DNS-01/TLS, Ansible deploy gate and
+  post-restore backup remain open. All extracted production data, decrypted
+  archive, containers, network and drill image were deleted after the drill.

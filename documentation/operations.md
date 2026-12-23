@@ -92,7 +92,15 @@ and all 54 media hashes matched the source, the restored V012 database migrated
 to V017 through the split migrator/runtime roles, and public API reads, an
 image byte-hash check, an analytics durable write and Studio/site browser
 pages passed on a disposable local target. See
-[runbooks/restore.md](runbooks/restore.md). Remaining acceptance gates are a
-from-zero host via Ansible, production identity/WireGuard pull, Caddy
+[runbooks/restore.md](runbooks/restore.md).
+
+Production-backup offline drill (2026-12-23): a real production backup was
+taken while production stayed online and was restored only into a disposable
+local target. Production V017 schema validated with no migrations applied,
+runtime split-role DML/DDL checks passed, all public site reads and restored
+media bytes matched, public inquiry/analytics writes, Studio session and
+synthetic asset upload worked, and headless Chrome rendered Studio and restored
+public content pages. All temporary production extracts were deleted after the
+drill. Remaining acceptance gates are a from-zero host via Ansible, Caddy
 DNS-01/TLS, a fresh backup from the restored host and the deploy migration
 gate.

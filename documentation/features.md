@@ -32,11 +32,12 @@
 - `scripts/workspace-check.mjs` also verifies sibling checkouts and OpenAPI
   mirror parity; `.gitattributes` keeps text files LF so container builds match
   Linux formatting checks.
-- `documentation/runbooks/restore.md` — restore procedure and the 2026-12-23
-  archive restore drill record (backup script archive verified, database/media
-  reconciled, platform V012→V017 migrated through split roles, API/image/write
-  and headless-browser Studio/site content checks passed on a disposable
-  target); from-zero host/Caddy/TLS/fresh-backup acceptance remains open.
+- `documentation/runbooks/restore.md` — restore procedure, the 2026-12-23
+  test-host archive drill and the 2026-12-23 production-backup offline drill
+  record (production backup restored only on a disposable local target: row and
+  media reconciliation, no-op V017 migration, split roles, public API reads,
+  media bytes, writes, Studio session/upload and headless-browser content pages
+  passed); from-zero host/Caddy/TLS/fresh-backup acceptance remains open.
 - Platform health check (`/actuator/health`) gates web container startup;
   `platform-migrate` and `platform-roles` completion gate platform startup.
 - `postgres/runtime-role.sql` — provisions the runtime DML-only role after
