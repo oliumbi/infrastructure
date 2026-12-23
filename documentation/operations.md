@@ -35,12 +35,17 @@ pairing belong here; only the compose stack exists so far.
 ## Checks
 
 ```powershell
-node scripts/bootstrap.mjs
-node scripts/workspace-check.mjs
-docker compose -f compose.local.yaml --env-file .env.local up -d --build
-node scripts/smoke.mjs
-node scripts/browser-smoke.mjs
+node scripts/verify.mjs                # full compose-backed verification
+node scripts/verify.mjs --fast         # explicit fast mode (no Docker/Postgres/browser)
 ```
+
+`verify.mjs` runs `workspace-check.mjs`, builds/boots the compose stack, runs
+`smoke.mjs` + `browser-smoke.mjs`, runs web `pnpm check`/`pnpm test`, token
+parity checks, and the platform Maven suite against a disposable PostgreSQL 18
+container (fresh Flyway from zero, integration suites must run). It cleans up
+the stack and container afterwards (`--keep-stack`, `--no-build`). `--fast` runs
+`workspace-check --skip-docker` plus platform unit suite and web checks only;
+Maven reports skipped integration suites explicitly.
 
 `bootstrap.mjs` checks sibling repos, optionally clones missing public repos
 (`--clone`) and creates `.env.local` from `.env.local.example`.

@@ -41,11 +41,20 @@ The workspace currently expects sibling checkouts (`../platform`, `../web`, `../
 
 ```powershell
 node scripts/bootstrap.mjs            # report missing siblings / create .env.local; add --clone to clone missing repos
-node scripts/workspace-check.mjs
-docker compose -f compose.local.yaml --env-file .env.local up -d --build
-node scripts/smoke.mjs
-node scripts/browser-smoke.mjs
+node scripts/verify.mjs                # full: workspace-check + compose build/boot + smoke + browser + platform tests (fresh PG)
+node scripts/verify.mjs --fast         # explicit fast mode: no Docker/Postgres/browser; workspace-check --skip-docker + repo unit checks
 ```
+
+`verify.mjs` is the compose-backed default verification entry point; it creates
+a disposable PostgreSQL 18 container for the platform suite (Flyway from zero,
+integration tests run) and cleans up the stack (`--keep-stack` keeps it,
+`--no-build` reuses images). If your local 5432 port is taken, set
+`POSTGRES_PORT` in `.env.local` (for example `55432`).
+
+If your local 5432 port is taken by another service, set `POSTGRES_PORT` in
+`.env.local` (for example `55432`) before running full verification. Full
+verification stops the compose stack and removes its volumes afterwards
+(`--keep-stack` keeps it running); `--no-build` reuses existing images.
 
 `bootstrap.mjs` checks sibling repos next to `infrastructure`, optionally clones
 missing public repos (`--clone`) and copies `.env.local.example` to `.env.local`

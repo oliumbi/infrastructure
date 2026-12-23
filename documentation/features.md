@@ -7,6 +7,9 @@
   basics, OpenAPI mirror parity and compose-config check (CI runs it with
   `platform` and `web` checked out as siblings).
 - `scripts/bootstrap.mjs` — sibling report/bootstrap and `.env.local` helper.
+- `scripts/verify.mjs` — full workspace verification (workspace-check, compose
+  build/boot, HTTP + browser smoke, platform test suite on disposable PostgreSQL,
+  web check/test) and explicit `--fast` mode (no Docker/Postgres/browser).
 - `scripts/smoke.mjs` — HTTP smoke against the running local stack.
 - `scripts/browser-smoke.mjs` + `scripts/lib/cdp.mjs` — zero-dependency headless
   Chrome smoke (Studio login page, all sites, static legal page, uncaught page
