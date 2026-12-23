@@ -59,6 +59,7 @@ async function checkTarget(target) {
 
 const deadline = Date.now() + timeoutMs;
 let lastProblems = new Map();
+let ready = false;
 while (true) {
   const results = await Promise.all(
     targets.map(async (target) => ({ target, problem: await checkTarget(target) })),
@@ -66,18 +67,64 @@ while (true) {
   const problems = new Map(results.filter((r) => r.problem).map((r) => [r.target.name, r.problem]));
   lastProblems = problems;
   if (problems.size === 0) {
+    ready = true;
     for (const target of targets) console.log(`ok   ${target.name} (${target.url})`);
-    console.log("\nWorkspace smoke passed.");
-    process.exit(0);
+    break;
   }
   if (Date.now() >= deadline) break;
   await new Promise((resolve) => setTimeout(resolve, 1_000));
 }
 
-for (const target of targets) {
-  const problem = lastProblems.get(target.name);
-  if (problem) console.error(`FAIL ${target.name} (${target.url}): ${problem}`);
-  else console.log(`ok   ${target.name} (${target.url})`);
+if (!ready) {
+  for (const target of targets) {
+    const problem = lastProblems.get(target.name);
+    if (problem) console.error(`FAIL ${target.name} (${target.url}): ${problem}`);
+    else console.log(`ok   ${target.name} (${target.url})`);
+  }
+  console.error(`\nWorkspace smoke failed after ${timeoutMs}ms.`);
+  process.exit(1);
 }
-console.error(`\nWorkspace smoke failed after ${timeoutMs}ms.`);
-process.exit(1);
+
+const securityChecks = [
+  {
+    name: "studio login rejects missing same-origin signals",
+    expected: [403],
+    headers: {},
+  },
+  {
+    name: "studio login rejects cross-origin origin",
+    expected: [403],
+    headers: { Origin: "https://evil.example.test" },
+  },
+  {
+    name: "studio login accepts same-origin (bad credentials -> 401)",
+    expected: [401],
+    headers: { Origin: "http://localhost:8000" },
+  },
+];
+let securityFailures = 0;
+for (const check of securityChecks) {
+  try {
+    const res = await fetch("http://localhost:8000/api/session/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...check.headers },
+      body: JSON.stringify({ username: "nobody", password: "wrong-password" }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    await res.body?.cancel();
+    if (!check.expected.includes(res.status)) {
+      securityFailures += 1;
+      console.error(`FAIL ${check.name}: expected ${check.expected.join("/")}, got ${res.status}`);
+    } else {
+      console.log(`ok   ${check.name}`);
+    }
+  } catch (error) {
+    securityFailures += 1;
+    console.error(`FAIL ${check.name}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+if (securityFailures) {
+  console.error(`\nWorkspace smoke failed: ${securityFailures} security route check(s).`);
+  process.exit(1);
+}
+console.log("\nWorkspace smoke passed.");

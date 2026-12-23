@@ -91,6 +91,31 @@ try {
       console.error(`FAIL ${page.name}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+
+  try {
+    const loginWait =
+      "document.readyState === 'complete' && document.querySelector('input[name=\"username\"]') && document.querySelector('input[type=\"password\"]') && document.querySelector('form')";
+    await browser.navigate("http://localhost:8000/", loginWait);
+    await browser.evaluate(`(() => {
+      const set = (selector, value) => {
+        const input = document.querySelector(selector);
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      set('input[name="username"]', "nobody");
+      set('input[type="password"]', "wrong-password");
+      document.querySelector("form").requestSubmit();
+    })()`);
+    await browser.waitFor("document.body.textContent?.includes('Anmeldung fehlgeschlagen')", {
+      timeout: 10_000,
+      label: "Studio invalid-login error alert",
+    });
+    console.log("ok   studio invalid login shows error alert");
+  } catch (error) {
+    failures += 1;
+    console.error(`FAIL studio invalid login: ${error instanceof Error ? error.message : String(error)}`);
+  }
 } finally {
   await browser.close();
 }

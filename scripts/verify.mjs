@@ -14,7 +14,7 @@
  * Usage: node scripts/verify.mjs [--fast] [--keep-stack] [--no-build]
  */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -95,11 +95,22 @@ function platformMaven(env, mavenArgs) {
 function webChecks() {
 	const web = path.join(workspace, "web");
 	if (!existsSync(web)) return;
+	const schemaPath = path.join(web, "packages", "platform-client", "src", "schema.d.ts");
+	const before = readFileSync(schemaPath);
+	run("pnpm", ["generate"], { cwd: web });
+	const after = readFileSync(schemaPath);
+	if (!before.equals(after)) {
+		throw new Error(
+			"generated web schema.d.ts changed during pnpm generate; commit the regenerated client",
+		);
+	}
 	run("pnpm", ["check"], { cwd: web });
 	run("pnpm", ["test"], { cwd: web });
 }
 
 function tokenChecks() {
+	const webScript = path.join(workspace, "web", "scripts", "check-design-tokens.mjs");
+	if (existsSync(webScript)) run(process.execPath, [webScript], { cwd: workspace });
 	for (const [name, script] of [
 		["study", path.join(workspace, "study", "scripts", "check-tokens.mjs")],
 		["cv", path.join(workspace, "cv", "scripts", "check-tokens.mjs")],

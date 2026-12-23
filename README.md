@@ -63,11 +63,13 @@ basics and licensing policy, OpenAPI mirror parity
 (`platform/openapi/openapi-v1.json` vs `web/packages/platform-client/openapi-v1.json`)
 and the rendered compose config. `smoke.mjs` polls the local stack endpoints
 until healthy or the timeout expires (`--timeout-ms=60000` by default).
+- `scripts/smoke.mjs` polls the local stack endpoints
+until healthy or the timeout expires (`--timeout-ms=60000` by default).
 `browser-smoke.mjs` loads the Studio login page, all public sites and a static
 legal page in headless Chrome via CDP (set `CHROME_PATH` if needed; no
-Playwright/Puppeteer dependency). CI checks out `platform` and `web` as
-siblings, runs `workspace-check.mjs`, then builds and boots the stack and runs
-both smoke scripts.
+Playwright/Puppeteer dependency), and submits an invalid Studio login to verify
+the error alert. `smoke.mjs` also verifies Studio login same-origin/CSRF route
+responses (missing/cross-origin -> 403, same-origin bad credentials -> 401).
 
 ## Documentation
 
