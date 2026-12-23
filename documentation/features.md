@@ -7,11 +7,18 @@
   compose-config check (CI runs it with `platform` and `web` checked out as
   siblings).
 - `scripts/smoke.mjs` — HTTP smoke against the running local stack.
+- `scripts/browser-smoke.mjs` + `scripts/lib/cdp.mjs` — zero-dependency headless
+  Chrome smoke (Studio login page, all sites, static legal page, uncaught page
+  errors).
+- `scripts/workspace-check.mjs` also verifies sibling checkouts and OpenAPI
+  mirror parity; `.gitattributes` keeps text files LF so container builds match
+  Linux formatting checks.
 - Platform health check (`/actuator/health`) gates web container startup;
   `platform-migrate` completion gates platform startup.
 - Workspace owner (decided): bootstrap/checkout guidance, cross-repo
   contract/parity checks, browser E2E harness, release pairing and environment
-  manifest; browser E2E/build-in-CI are still to implement.
+  manifest; basic compose/check/smoke/browser-smoke are implemented, deeper
+  interaction E2E and release pairing remain open.
 
 Production Ansible, Caddy, systemd/Quadlet units, monitoring, backup and deploy
 workflows are still in `apps` pending the infrastructure extraction phase.

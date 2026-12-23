@@ -28,3 +28,31 @@ jobs:
           node-version: 26
       - name: workspace check
         run: node infrastructure/scripts/workspace-check.mjs
+
+  stack-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: infrastructure
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OliUmbi/platform
+          path: platform
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OliUmbi/web
+          path: web
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 26
+      - name: build and boot local stack
+        run: docker compose -f infrastructure/compose.local.yaml --env-file infrastructure/.env.local.example up -d --build
+      - name: HTTP smoke
+        run: node infrastructure/scripts/smoke.mjs --timeout-ms=120000
+      - name: Browser smoke
+        run: node infrastructure/scripts/browser-smoke.mjs
+      - name: Stop stack
+        if: always()
+        run: docker compose -f infrastructure/compose.local.yaml --env-file infrastructure/.env.local.example down -v

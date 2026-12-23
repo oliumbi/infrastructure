@@ -41,9 +41,14 @@ node scripts/smoke.mjs
 `workspace-check.mjs` checks required sibling repos, OpenAPI mirror parity,
 generated web types presence and `docker compose config` (skips compose config
 with a warning when Docker is unavailable). CI checks out `platform` and `web`
-as siblings and runs it; CI does not yet build images or boot/smoke the stack.
-`infrastructure` is the workspace entry point: bootstrap/checkout tooling,
-browser E2E harness and release pairing are still open work.
+as siblings, runs `workspace-check.mjs`, builds/boots the compose stack, and
+runs `smoke.mjs` plus `browser-smoke.mjs`. `infrastructure` also owns
+bootstrap/checkout tooling, deeper interaction browser E2E and release pairing
+(open work).
+
+Local builds require LF working copies: `.gitattributes` enforces `eol=lf` in
+`platform`/`web`/`infrastructure`/`standards` so Windows checkouts do not fail
+Linux container formatting checks (Spotless).
 
 ## Production (pending extraction)
 
