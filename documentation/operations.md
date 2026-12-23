@@ -40,7 +40,9 @@ node scripts/verify.mjs --fast         # explicit fast mode (no Docker/Postgres/
 ```
 
 `verify.mjs` runs `workspace-check.mjs`, builds/boots the compose stack, runs
-`smoke.mjs` + `browser-smoke.mjs`, stops platform to run `degraded-smoke.mjs`,
+`smoke.mjs`, seeds the local-only Studio smoke admin (`seed-smoke.mjs`), runs
+`browser-smoke.mjs` (including seeded login/dashboard/cookie and logout flow),
+stops platform to run `degraded-smoke.mjs`,
 runs web `pnpm generate` freshness + `pnpm check`/`pnpm test`, token parity
 checks, and the platform Maven suite against a disposable PostgreSQL 18
 container (fresh Flyway from zero, integration suites must run). It cleans up

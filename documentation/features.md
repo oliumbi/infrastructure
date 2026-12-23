@@ -19,7 +19,12 @@
 - `scripts/openapi-compat.mjs` + `scripts/openapi-compat.test.mjs` — structural OpenAPI breaking-change check against a base ref/file (currently compares platform's checked-in spec with `origin/main`/`HEAD` or `OPENAPI_BASE_REF`/`--base`; run by `workspace-check.mjs` and `verify.mjs`); test suite 10 cases.
 - `scripts/browser-smoke.mjs` + `scripts/lib/cdp.mjs` — zero-dependency headless
   Chrome smoke (Studio login page, all sites, static legal page, uncaught page
-  errors, Studio invalid-login error alert).
+  errors, Studio invalid-login error alert, seeded Studio smoke-admin
+  login/dashboard/cookie → logout/cookie-cleared flow).
+- `scripts/seed-smoke.mjs` + `scripts/lib/smoke-account.mjs` — idempotently seeds
+  the local-compose-only Studio smoke admin (`studio.admin`); never for a
+  deployed environment. `verify.mjs` runs it before `browser-smoke.mjs`; run it
+  manually before standalone browser smoke.
 - `scripts/degraded-smoke.mjs` — headless Chrome degraded-mode check run by
   `verify.mjs` with platform stopped (static legal page available, dynamic home
   shows disclosed unavailable state, Oliumbi/Studio static screens available).

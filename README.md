@@ -70,9 +70,12 @@ until healthy or the timeout expires (`--timeout-ms=60000` by default).
 until healthy or the timeout expires (`--timeout-ms=60000` by default).
 `browser-smoke.mjs` loads the Studio login page, all public sites and a static
 legal page in headless Chrome via CDP (set `CHROME_PATH` if needed; no
-Playwright/Puppeteer dependency), and submits an invalid Studio login to verify
-the error alert. `smoke.mjs` also verifies Studio login same-origin/CSRF route
-responses (missing/cross-origin -> 403, same-origin bad credentials -> 401).
+Playwright/Puppeteer dependency), submits an invalid Studio login to verify the
+error alert, then signs in with the seeded local-only smoke admin to verify the
+dashboard, session cookie, logout and cleared cookie (run `seed-smoke.mjs`
+first when running standalone; `verify.mjs` does it automatically). `smoke.mjs`
+also verifies Studio login same-origin/CSRF route responses (missing/cross-origin
+-> 403, same-origin bad credentials -> 401).
 `degraded-smoke.mjs` runs with platform stopped and verifies legal pages stay
 available, dynamic pages disclose degradation and Oliumbi/Studio static screens
 still render.

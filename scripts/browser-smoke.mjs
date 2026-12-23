@@ -10,6 +10,7 @@
  * Usage: node scripts/browser-smoke.mjs
  */
 import { BrowserSession, findBrowser } from "./lib/cdp.mjs";
+import { SMOKE_ACCOUNT } from "./lib/smoke-account.mjs";
 
 const browserPath = findBrowser();
 if (!browserPath) {
@@ -115,6 +116,48 @@ try {
   } catch (error) {
     failures += 1;
     console.error(`FAIL studio invalid login: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  try {
+    const loginWait =
+      "document.readyState === 'complete' && document.querySelector('input[name=\"username\"]') && document.querySelector('input[type=\"password\"]') && document.querySelector('form')";
+    await browser.navigate("http://localhost:8000/", loginWait);
+    await browser.evaluate(`(() => {
+      const set = (selector, value) => {
+        const input = document.querySelector(selector);
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      set('input[name="username"]', ${JSON.stringify(SMOKE_ACCOUNT.name)});
+      set('input[type="password"]', ${JSON.stringify(SMOKE_ACCOUNT.password)});
+      document.querySelector("form").requestSubmit();
+    })()`);
+    await browser.waitFor(
+      "!document.querySelector('input[name=\"username\"]') && Boolean(document.querySelector('button[aria-label=\"Abmelden\"]'))",
+      { timeout: 10_000, label: "Studio dashboard after seeded smoke login (run seed-smoke.mjs first)" },
+    );
+    const cookies = await browser.send("Network.getCookies", {
+      urls: ["http://localhost:8000/"],
+    });
+    if (!cookies.cookies.some((cookie) => cookie.name === "studio_session")) {
+      throw new Error(`missing studio_session cookie after login: ${JSON.stringify(cookies.cookies.map((cookie) => cookie.name))}`);
+    }
+    await browser.evaluate("document.querySelector('button[aria-label=\"Abmelden\"]').click()");
+    await browser.waitFor(
+      "document.readyState === 'complete' && Boolean(document.querySelector('input[name=\"username\"]'))",
+      { timeout: 10_000, label: "Studio login after logout" },
+    );
+    const afterLogout = await browser.send("Network.getCookies", {
+      urls: ["http://localhost:8000/"],
+    });
+    if (afterLogout.cookies.some((cookie) => cookie.name === "studio_session")) {
+      throw new Error("studio_session cookie survived logout");
+    }
+    console.log("ok   studio seeded login/logout cookie flow");
+  } catch (error) {
+    failures += 1;
+    console.error(`FAIL studio seeded login/logout: ${error instanceof Error ? error.message : String(error)}`);
   }
 } finally {
   await browser.close();
