@@ -56,6 +56,7 @@ Maven reports skipped integration suites explicitly.
 OpenAPI mirror parity, OpenAPI structural compatibility against the platform
 base ref (`origin/main`, falling back to `HEAD`; override with
 `OPENAPI_BASE_REF` or run `node scripts/openapi-compat.mjs --base <ref|file>`),
+`design.lock.json` version pins for `web`/`study`/`cv` against sibling `design`,
 generated web types presence and `docker compose config` (skips compose config
 with a warning when Docker is unavailable). CI checks out `platform` and `web`
 as siblings, runs `workspace-check.mjs`, builds/boots the compose stack, and

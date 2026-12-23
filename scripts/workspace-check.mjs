@@ -88,6 +88,30 @@ if (existsSync(platformSpecPath)) {
   }
 }
 
+const designLockRepos = ["web", "study", "cv"];
+const designPackage = path.join(workspace, "design", "package.json");
+if (existsSync(designPackage)) {
+  const designVersion = JSON.parse(readFileSync(designPackage, "utf8")).version;
+  for (const repo of designLockRepos) {
+    const repoRoot = path.join(workspace, repo);
+    if (!existsSync(repoRoot)) continue;
+    const lockPath = path.join(repoRoot, "design.lock.json");
+    if (!existsSync(lockPath)) {
+      fail(`${repo} missing design.lock.json pinning design.oliumbi v${designVersion}`);
+      continue;
+    }
+    try {
+      const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+      if (lock.design !== "design.oliumbi") fail(`${repo}/design.lock.json must name design.oliumbi`);
+      else if (lock.version !== designVersion) fail(`${repo}/design.lock.json pins v${lock.version} but sibling design is v${designVersion}`);
+      else if (lock.ref !== `v${designVersion}`) fail(`${repo}/design.lock.json ref must be v${designVersion}`);
+      else ok(`${repo} design.lock.json pins design.oliumbi v${designVersion}`);
+    } catch (error) {
+      fail(`${repo}/design.lock.json could not be parsed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+}
+
 if (existsSync(path.join(workspace, "web", "packages", "platform-client", "src", "schema.d.ts"))) {
   ok("web generated OpenAPI types are present");
 } else {

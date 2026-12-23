@@ -45,7 +45,7 @@ node scripts/verify.mjs                # full: workspace-check + compose build/b
 node scripts/verify.mjs --fast         # explicit fast mode: no Docker/Postgres/browser; workspace-check --skip-docker + repo unit checks
 ```
 
-- `node scripts/workspace-check.mjs --skip-docker` checks siblings, docs/licensing, OpenAPI mirror parity + structural compatibility (default base `origin/main`, else `HEAD`; override `OPENAPI_BASE_REF` or run `node scripts/openapi-compat.mjs --base <ref|file>`) and compose config.
+- `node scripts/workspace-check.mjs --skip-docker` checks siblings, docs/licensing, OpenAPI mirror parity + structural compatibility (default base `origin/main`, else `HEAD`; override `OPENAPI_BASE_REF` or run `node scripts/openapi-compat.mjs --base <ref|file>`), design.lock.json version pins for `web`/`study`/`cv` against sibling `design`, and compose config.
 
 `verify.mjs` is the compose-backed default verification entry point; it runs
 the OpenAPI compatibility CLI + `node --test scripts/openapi-compat.test.mjs`,
