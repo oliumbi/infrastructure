@@ -1,0 +1,1486 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OliUmbi split — status &amp; proof · 23 Dec 2026</title>
+  <style>
+    /* design.oliumbi fonts (pinned v0.19.0; local fallback if the design checkout is absent) */
+    @font-face {
+      font-family: "Geist";
+      src: url("../../design/fonts/geist-latin-var.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Geist Mono";
+      src: url("../../design/fonts/geist-mono-latin-var.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Newsreader";
+      src: url("../../design/fonts/newsreader-latin-italic-var.woff2") format("woff2");
+      font-weight: 200 800;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    /* design.oliumbi semantic tokens — inlined subset for a portable single-file report */
+    :root {
+      --ink: #0c0b0a;
+      --paper: #f6f4f1;
+      --signal: #f75800;
+      --font-sans: "Geist", "Inter", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --font-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --radius-none: 0px;
+      --radius-sm: 0.25rem;
+      --radius-md: 0.5rem;
+      --layout-max: 90rem;
+      --layout-measure: 38rem;
+      --layout-prose: 38rem;
+      --grid-gutter: clamp(1rem, 1.8vw, 1.5rem);
+      --grid-margin: clamp(1.25rem, 4vw, 4rem);
+      --control-height: 2.75rem;
+      --space-section: clamp(4rem, 7vw, 7rem);
+      --topbar-h: 4rem;
+      --text-2xs: 0.6875rem;
+      --text-xs: 0.75rem;
+      --text-sm: 0.875rem;
+      --text-base: 1rem;
+      --text-lg: 1.25rem;
+      --text-xl: 1.5rem;
+      --text-2xl: 2rem;
+      --text-3xl: 2.5rem;
+      --text-4xl: 3.5rem;
+    }
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--ink);
+      --bg-subtle: oklch(from var(--ink) calc(l + 0.024) c h);
+      --surface: oklch(from var(--ink) calc(l + 0.046) c h);
+      --surface-raised: oklch(from var(--ink) calc(l + 0.10) c h);
+      --fg: var(--paper);
+      --fg-muted: oklch(from var(--paper) calc(l - 0.264) c h);
+      --fg-subtle: oklch(from var(--paper) calc(l - 0.379) c h);
+      --inverse-bg: var(--paper);
+      --inverse-fg: var(--ink);
+      --line: oklch(from var(--paper) l c h / 0.12);
+      --line-strong: oklch(from var(--paper) l c h / 0.26);
+      --line-control: var(--fg-subtle);
+      --accent: var(--signal);
+      --accent-fg: var(--ink);
+      --accent-hover: oklch(from var(--signal) calc(l + 0.075) calc(c * 0.8) calc(h + 3));
+      --accent-text: var(--accent-hover);
+      --accent-subtle: oklch(from var(--signal) calc(l - 0.446) calc(c * 0.29) calc(h - 4));
+      --focus: var(--accent-text);
+      --success: oklch(from var(--signal) calc(l + 0.115) calc(c * 0.625) calc(h + 114));
+      --success-subtle: oklch(from var(--signal) calc(l - 0.427) calc(c * 0.21) calc(h + 115));
+      --warning: oklch(from var(--signal) calc(l + 0.154) calc(c * 0.6) calc(h + 47));
+      --warning-subtle: oklch(from var(--signal) calc(l - 0.416) calc(c * 0.19) calc(h + 45));
+      --danger: oklch(from var(--signal) calc(l + 0.053) calc(c * 0.82) calc(h - 19));
+      --danger-subtle: oklch(from var(--signal) calc(l - 0.426) calc(c * 0.26) calc(h - 18));
+    }
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg: var(--paper);
+      --bg-subtle: oklch(from var(--paper) calc(l - 0.028) c h);
+      --surface: oklch(from var(--paper) calc(l + 0.04) calc(c * 0) h);
+      --surface-raised: var(--surface);
+      --fg: var(--ink);
+      --fg-muted: oklch(from var(--paper) calc(l - 0.578) c h);
+      --fg-subtle: oklch(from var(--paper) calc(l - 0.491) c h);
+      --inverse-bg: var(--ink);
+      --inverse-fg: var(--paper);
+      --line: oklch(from var(--ink) l c h / 0.12);
+      --line-strong: oklch(from var(--ink) l c h / 0.26);
+      --line-control: var(--fg-subtle);
+      --accent: var(--signal);
+      --accent-fg: var(--ink);
+      --accent-hover: oklch(from var(--signal) calc(l - 0.052) calc(c * 0.94) calc(h - 1));
+      --accent-text: oklch(from var(--signal) calc(l - 0.15) calc(c * 0.855) calc(h - 4.5));
+      --accent-subtle: oklch(from var(--signal) calc(l + 0.298) calc(c * 0.087) calc(h + 8));
+      --focus: var(--accent-text);
+      --success: oklch(from var(--signal) calc(l - 0.166) calc(c * 0.55) calc(h + 115));
+      --success-subtle: oklch(from var(--signal) calc(l + 0.283) calc(c * 0.13) calc(h + 114));
+      --warning: oklch(from var(--signal) calc(l - 0.136) calc(c * 0.54) calc(h + 47));
+      --warning-subtle: oklch(from var(--signal) calc(l + 0.288) calc(c * 0.19) calc(h + 47));
+      --danger: oklch(from var(--signal) calc(l - 0.166) calc(c * 0.865) calc(h - 17));
+      --danger-subtle: oklch(from var(--signal) calc(l + 0.283) calc(c * 0.12) calc(h - 17));
+    }
+    @media print {
+      :root,
+      [data-theme="dark"],
+      [data-theme="light"] {
+        color-scheme: light;
+        --bg: var(--paper);
+        --bg-subtle: oklch(from var(--paper) calc(l - 0.028) c h);
+        --surface: oklch(from var(--paper) calc(l + 0.04) calc(c * 0) h);
+        --fg: var(--ink);
+        --fg-muted: oklch(from var(--paper) calc(l - 0.578) c h);
+        --fg-subtle: oklch(from var(--paper) calc(l - 0.491) c h);
+        --line: oklch(from var(--ink) l c h / 0.12);
+        --line-strong: oklch(from var(--ink) l c h / 0.26);
+        --accent-text: oklch(from var(--signal) calc(l - 0.15) calc(c * 0.855) calc(h - 4.5));
+        --success: oklch(from var(--signal) calc(l - 0.166) calc(c * 0.55) calc(h + 115));
+        --success-subtle: oklch(from var(--signal) calc(l + 0.283) calc(c * 0.13) calc(h + 114));
+        --warning: oklch(from var(--signal) calc(l - 0.136) calc(c * 0.54) calc(h + 47));
+        --warning-subtle: oklch(from var(--signal) calc(l + 0.288) calc(c * 0.19) calc(h + 47));
+      }
+    }
+
+    /* ---------- Reset / base ------------------------------------------------ */
+    *, *::before, *::after { box-sizing: border-box; }
+    * { margin: 0; }
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--topbar-h) + 1.5rem);
+    }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: var(--text-base);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    svg { display: block; }
+    a { color: var(--accent-text); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+    a:hover { color: var(--accent-hover); text-decoration-thickness: 2px; }
+    button { font: inherit; color: inherit; }
+    code, pre { font-family: var(--font-mono); }
+    p, li, td, th, dd, dt, .step-detail, .callout-body, .step-output { overflow-wrap: anywhere; }
+    p code, li code, td code, dd code, a code { font-family: var(--font-mono); font-size: 0.88em; overflow-wrap: anywhere; }
+    pre code { overflow-wrap: normal; }
+    th code, td code { font-size: 0.86em; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    ::selection { background: var(--accent); color: var(--accent-fg); }
+
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%);
+      white-space: nowrap; border: 0;
+    }
+    .skip-link {
+      position: fixed;
+      top: 0.75rem; left: 0.75rem;
+      z-index: 600;
+      padding: 0.7rem 1rem;
+      background: var(--fg); color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: var(--radius-sm);
+      transform: translateY(calc(-100% - 2rem));
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .frame {
+      width: 100%;
+      max-width: var(--layout-max);
+      margin-inline: auto;
+      padding-inline: var(--grid-margin);
+    }
+    .label {
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      font-weight: 500;
+      line-height: 1.4;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+    .caption {
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      line-height: 1.45;
+      color: var(--fg-muted);
+    }
+    .signal-mark { width: 0.5rem; height: 0.5rem; background: var(--accent); flex: none; }
+    .state {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .state::before { content: ""; width: 0.43rem; height: 0.43rem; background: currentColor; flex: none; }
+    .state.live, .state.ok { color: var(--success); }
+    .state.wait { color: var(--warning); }
+    .state.info { color: var(--fg-muted); }
+
+    /* ---------- Top bar ----------------------------------------------------- */
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 100;
+      height: var(--topbar-h);
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      height: 100%;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex: none;
+      min-height: var(--control-height);
+      color: var(--fg);
+      text-decoration: none;
+    }
+    .brand .brand-mark {
+      width: 0.8rem; height: 0.8rem;
+      background: var(--accent);
+      border-radius: 1px;
+      flex: none;
+    }
+    .brand-word {
+      font-size: var(--text-base);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .brand-ns {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 0.96em;
+      color: var(--fg-muted);
+      margin-left: 0.12em;
+    }
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+      margin-left: 1rem;
+    }
+    .topnav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--control-height);
+      padding-inline: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      text-decoration: none;
+    }
+    .topnav a:hover { color: var(--fg); }
+    .topbar-tools { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+    .meta-date { color: var(--fg-subtle); }
+    .control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      height: var(--control-height);
+      padding-inline: 1rem;
+      border: 1px solid var(--line-control);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .control:hover { color: var(--fg); background: var(--bg-subtle); border-color: var(--fg-muted); }
+
+    main { padding-top: var(--topbar-h); }
+
+    /* ---------- Hero -------------------------------------------------------- */
+    .hero {
+      margin-top: var(--topbar-h);
+      min-height: calc(100svh - var(--topbar-h));
+      display: flex;
+      flex-direction: column;
+      padding-block: clamp(2rem, 5vw, 3.75rem) clamp(1.5rem, 3vw, 2.5rem);
+      border-bottom: 1px solid var(--line);
+    }
+    .hero > .frame {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(2.5rem, 7vw, 5.5rem);
+    }
+    .hero-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; }
+    .hero-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(2rem, 5vw, 4.5rem);
+      align-items: end;
+    }
+    .hero-title {
+      font-size: clamp(2.875rem, 7.4vw, 7.5rem);
+      font-weight: 600;
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+      max-width: 11ch;
+      text-wrap: balance;
+    }
+    .hero-line { display: block; }
+    .hero-title em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 300;
+      font-size: 1.06em;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      padding-right: 0.04em;
+    }
+    .hero-aside { display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; min-width: 0; }
+    .hero-square { width: clamp(2.75rem, 5vw, 3.75rem); aspect-ratio: 1; background: var(--accent); flex: none; }
+    .hero-lede {
+      font-size: var(--text-lg);
+      line-height: 1.45;
+      color: var(--fg-muted);
+      max-width: var(--layout-prose);
+    }
+    .hero-lede strong { color: var(--fg); font-weight: 600; }
+    .hero-footnote { font-family: var(--font-serif); font-style: italic; font-size: var(--text-base); color: var(--fg-muted); max-width: 32rem; }
+    .hero-facts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem 1.5rem;
+      border-top: 1px solid var(--line);
+      padding-top: 1rem;
+    }
+    .fact { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+    .fact-value { display: flex; flex-direction: column; gap: 0.35rem; font-size: var(--text-sm); line-height: 1.35; }
+    .fact-value .caption { font-size: var(--text-xs); }
+
+    /* ---------- Sections ---------------------------------------------------- */
+    .section { padding-top: var(--space-section); }
+    .section + .section { border-top: 1px solid var(--line); margin-top: var(--space-section); padding-top: var(--space-section); }
+    .section-head { border-top: 1px solid var(--line); padding-top: 1rem; margin-bottom: clamp(2rem, 4vw, 3rem); display: grid; gap: 1rem; }
+    .section-kicker { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; flex-wrap: wrap; }
+    .section-kicker-main { display: inline-flex; align-items: center; gap: 0.65rem; }
+    .section-kicker .label { font-size: var(--text-xs); color: var(--fg-muted); }
+    .section-title-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; align-items: end; }
+    .section-title {
+      font-size: clamp(2rem, 4.8vw, 3.5rem);
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      max-width: 16ch;
+      text-wrap: balance;
+    }
+    .section-intro { font-size: var(--text-base); line-height: 1.55; color: var(--fg-muted); max-width: var(--layout-measure); }
+    .section-intro strong { color: var(--fg); font-weight: 600; }
+    .section-intro code { color: var(--fg); }
+    .section-head-link { justify-self: start; font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
+    .section-head-link:hover { color: var(--fg); }
+    .sub-heading {
+      margin: 2rem 0 0.85rem;
+      font-size: var(--text-lg);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    /* ---------- Numbered editorial rows (journey / rules / next) ------------ */
+    .step-list { border-bottom: 1px solid var(--line); }
+    .step-row {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 0.95fr) minmax(0, 1.85fr);
+      gap: 0.75rem 1.75rem;
+      align-items: start;
+      border-top: 1px solid var(--line);
+      padding-block: 1.35rem;
+    }
+    .step-num {
+      font-size: clamp(2rem, 3.3vw, 3.15rem);
+      font-weight: 600;
+      line-height: 0.86;
+      letter-spacing: -0.03em;
+      color: var(--fg-subtle);
+      font-variant-numeric: tabular-nums;
+    }
+    .step-main { min-width: 0; }
+    .step-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin-bottom: 0.45rem; }
+    .step-main h3 { font-size: clamp(1.15rem, 1.8vw, 1.45rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+    .step-detail { color: var(--fg-muted); font-size: var(--text-sm); line-height: 1.55; max-width: 48rem; }
+    .step-detail + .step-detail { margin-top: 0.55rem; }
+    .step-detail strong { color: var(--fg); font-weight: 600; }
+    .step-output { margin-top: 0.65rem; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-subtle); line-height: 1.5; }
+    .step-output span { color: var(--accent-text); }
+
+    /* ---------- Architecture diagram ---------------------------------------- */
+    .arch-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      padding: clamp(1rem, 2vw, 1.5rem);
+    }
+    .arch-flow { display: flex; align-items: stretch; gap: 0.5rem; flex-wrap: wrap; }
+    .arch-node {
+      flex: 1 1 8.5rem;
+      min-width: 0;
+      border-top: 2px solid var(--line-strong);
+      padding: 0.75rem 0.75rem 0.1rem 0;
+    }
+    .arch-node.platform { border-top-color: var(--accent); }
+    .arch-node.web { border-top-color: var(--fg-subtle); }
+    .arch-node .label { display: block; margin-bottom: 0.45rem; color: var(--fg-subtle); }
+    .arch-node strong { display: block; font-size: var(--text-base); font-weight: 600; line-height: 1.2; }
+    .arch-node span { display: block; margin-top: 0.35rem; color: var(--fg-muted); font-size: var(--text-xs); line-height: 1.45; }
+    .arch-arrow { align-self: center; color: var(--accent-text); font-family: var(--font-mono); font-size: 1rem; flex: none; }
+    .arch-stack { flex: 1 1 8.5rem; min-width: 0; display: grid; gap: 0.65rem; }
+    .arch-stack .arch-node { padding-right: 0; }
+    .arch-layers {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      margin-top: 1.25rem;
+      border-top: 1px solid var(--line);
+    }
+    .arch-layer { padding: 0.9rem 1rem 0 0; border-right: 1px solid var(--line); margin-right: 1rem; min-width: 0; }
+    .arch-layer:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+    .arch-layer .label { display: block; margin-bottom: 0.35rem; color: var(--fg-subtle); }
+    .arch-layer strong { display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 0.3rem; }
+    .arch-layer span { display: block; color: var(--fg-muted); font-size: var(--text-xs); line-height: 1.45; }
+
+    /* ---------- Tables ------------------------------------------------------ */
+    .table-scroll { overflow-x: auto; border-radius: var(--radius-sm); }
+    .table-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .data-table { width: 100%; min-width: 44rem; border-collapse: collapse; text-align: left; }
+    .data-table thead th {
+      padding: 0 1rem 0.7rem 0;
+      border-bottom: 1px solid var(--line-strong);
+      font-family: var(--font-mono);
+      font-size: var(--text-2xs);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-subtle);
+      vertical-align: bottom;
+    }
+    .data-table td {
+      padding: 0.85rem 1rem 0.85rem 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      font-size: var(--text-sm);
+      line-height: 1.5;
+      color: var(--fg-muted);
+    }
+    .data-table tr:last-child td { border-bottom: 0; }
+    .data-table td:first-child { color: var(--fg); font-weight: 500; }
+    .data-table td strong { color: var(--fg); font-weight: 600; }
+    .data-table .sub { display: block; margin-top: 0.25rem; color: var(--fg-muted); font-size: var(--text-xs); line-height: 1.45; }
+    .data-table td.state-cell { white-space: nowrap; }
+    .data-table.compact { min-width: 38rem; }
+    .data-table.compact td { padding-top: 0.7rem; padding-bottom: 0.7rem; font-size: var(--text-xs); }
+    .mono { font-family: var(--font-mono); font-size: 0.92em; }
+    .num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--fg); }
+
+    /* ---------- Critical path: pipeline & callouts ------------------------- */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0;
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 1.75rem;
+    }
+    .pipe-step { padding: 0.9rem 0.9rem 1rem 0; border-right: 1px solid var(--line); margin-right: 0.9rem; min-width: 0; }
+    .pipe-step:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+    .pipe-step .mono { display: block; color: var(--accent-text); font-size: var(--text-2xs); letter-spacing: 0.08em; margin-bottom: 0.45rem; }
+    .pipe-step strong { display: block; font-size: var(--text-sm); font-weight: 600; line-height: 1.25; margin-bottom: 0.3rem; }
+    .pipe-step span { display: block; color: var(--fg-muted); font-size: var(--text-xs); line-height: 1.45; }
+
+    .chain {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0;
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 1.5rem;
+    }
+    .hop { padding: 0.9rem 1rem 1rem 0; border-right: 1px solid var(--line); margin-right: 1rem; min-width: 0; }
+    .hop:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+    .hop .label { display: block; color: var(--accent-text); margin-bottom: 0.35rem; }
+    .hop strong { display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 0.3rem; }
+    .hop span { display: block; color: var(--fg-muted); font-size: var(--text-xs); line-height: 1.45; }
+
+    .callout {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      padding: 1rem 1.1rem;
+      border-left: 2px solid var(--status, var(--fg-subtle));
+      background: var(--status-bg, var(--bg-subtle));
+      border-radius: var(--radius-none);
+      margin-top: 1rem;
+    }
+    .callout.success { --status: var(--success); --status-bg: var(--success-subtle); }
+    .callout.warning { --status: var(--warning); --status-bg: var(--warning-subtle); }
+    .callout.info { --status: var(--line-control); --status-bg: var(--bg-subtle); }
+    .callout-glyph { flex: none; color: var(--status); font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.4; }
+    .callout-body { min-width: 0; }
+    .callout-body .label { display: block; color: var(--status); margin-bottom: 0.25rem; }
+    .callout-body p { font-size: var(--text-sm); line-height: 1.5; color: var(--fg); }
+    .callout-body p + p { margin-top: 0.4rem; }
+    .callout-body code { color: var(--fg); }
+
+    /* ---------- Status proof cards ----------------------------------------- */
+    .proof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.75rem; margin-top: 1.25rem; }
+    .proof-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.95rem 1rem 0.95rem 1rem;
+      border-left: 2px solid var(--status, var(--fg-subtle));
+      background: var(--status-bg, var(--bg-subtle));
+      min-width: 0;
+    }
+    .proof-card.success { --status: var(--success); --status-bg: var(--success-subtle); }
+    .proof-card.warning { --status: var(--warning); --status-bg: var(--warning-subtle); }
+    .proof-card .label { color: var(--status); display: flex; align-items: center; gap: 0.45rem; }
+    .proof-card .label::before { content: ""; width: 0.43rem; height: 0.43rem; background: currentColor; flex: none; }
+    .proof-card p { color: var(--fg); font-size: var(--text-sm); line-height: 1.48; }
+    .proof-card p strong { font-weight: 600; }
+    .proof-card .caption { font-size: var(--text-xs); }
+
+    /* ---------- Confidence (inverse statement block) ----------------------- */
+    .confidence {
+      display: grid;
+      gap: 1.5rem;
+      padding: clamp(1.5rem, 3.5vw, 2.5rem);
+      background: var(--inverse-bg);
+      color: var(--inverse-fg);
+      border-radius: var(--radius-md);
+    }
+    .confidence .label { color: currentColor; opacity: 0.72; }
+    .confidence-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(var(--text-2xl), 4.4vw, 3.8rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      max-width: 22ch;
+      text-wrap: balance;
+    }
+    .confidence-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; border-top: 1px solid color-mix(in oklab, currentColor 22%, transparent); padding-top: 1.25rem; }
+    .proof-line { display: flex; gap: 0.7rem; align-items: flex-start; font-size: var(--text-sm); line-height: 1.5; color: inherit; min-width: 0; }
+    .proof-line .tick { flex: none; color: var(--success); font-family: var(--font-mono); font-size: var(--text-base); line-height: 1.3; }
+    .proof-line strong { font-weight: 600; }
+    .confidence .caveat { border-top: 1px solid color-mix(in oklab, currentColor 22%, transparent); padding-top: 1rem; font-size: var(--text-sm); line-height: 1.5; color: inherit; opacity: 0.86; }
+    .confidence .caveat strong { color: var(--warning); opacity: 1; }
+
+    /* ---------- Action / commands ------------------------------------------ */
+    .action-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.5rem 2.25rem; align-items: start; }
+    .panel { min-width: 0; }
+    .panel h3 { font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.02em; margin-bottom: 0.65rem; }
+    .panel p { color: var(--fg-muted); font-size: var(--text-sm); line-height: 1.5; max-width: var(--layout-measure); }
+    .code-block {
+      margin-top: 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .code-label { padding: 0.5rem 0.85rem; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-subtle); }
+    .code-block pre { padding: 0.85rem; overflow-x: auto; font-size: var(--text-xs); line-height: 1.65; color: var(--fg); }
+    .hint { display: block; margin-top: 0.65rem; font-size: var(--text-xs); color: var(--fg-subtle); line-height: 1.45; }
+    .link-list { display: grid; gap: 0; border-top: 1px solid var(--line); margin-top: 0.75rem; }
+    .link-list li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; padding-block: 0.65rem; border-bottom: 1px solid var(--line); font-size: var(--text-xs); line-height: 1.45; }
+    .link-list code { color: var(--fg); }
+    .link-list span { color: var(--fg-muted); font-size: var(--text-xs); }
+    .decision-list { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+    .decision-list li { padding-block: 0.65rem; border-bottom: 1px solid var(--line); color: var(--fg-muted); font-size: var(--text-xs); line-height: 1.45; }
+    .decision-list strong { color: var(--fg); font-weight: 600; }
+
+    /* ---------- Footer ------------------------------------------------------ */
+    footer { margin-top: var(--space-section); border-top: 1px solid var(--line); padding-block: 1.5rem 2.5rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.75rem 2rem; }
+    .footer-wordmark { font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.02em; }
+    .footer-wordmark em { font-family: var(--font-serif); font-style: italic; font-weight: 300; color: var(--fg-muted); }
+    .footer-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+
+    /* ---------- Responsive -------------------------------------------------- */
+    @media (min-width: 56rem) {
+      .hero-main { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+      .section-head { grid-template-columns: minmax(0, 1fr); }
+      .section-title-row { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: end; }
+    }
+    @media (max-width: 68rem) {
+      .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .pipe-step { border-bottom: 1px solid var(--line); margin-bottom: 0.9rem; padding-bottom: 1rem; }
+      .pipe-step:nth-child(3n) { border-right: 0; margin-right: 0; padding-right: 0; }
+      .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hop { border-bottom: 1px solid var(--line); margin-bottom: 0.9rem; padding-bottom: 1rem; }
+      .hop:nth-child(3n) { border-right: 0; margin-right: 0; padding-right: 0; }
+      .hop:nth-child(n + 4) { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+      .arch-layers { grid-template-columns: 1fr; }
+      .arch-layer { border-right: 0; border-bottom: 1px solid var(--line); margin-right: 0; padding: 0.85rem 0; }
+      .arch-layer:last-child { border-bottom: 0; }
+    }
+    @media (max-width: 60rem) {
+      .topnav { display: none; }
+      .hero-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .step-row { grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.5rem 1rem; }
+      .step-detail { grid-column: 2; }
+      .proof-grid { grid-template-columns: 1fr; }
+      .confidence-grid { grid-template-columns: 1fr; }
+      .action-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 45rem) {
+      :root { --topbar-h: 4rem; }
+      .meta-date { display: none; }
+      .hero { min-height: 0; padding-top: 1.5rem; }
+      .hero-meta { flex-direction: column; gap: 0.25rem; }
+      .hero-facts { grid-template-columns: 1fr; }
+      .hero-main { gap: 1.5rem; }
+      .arch-flow { display: grid; gap: 0.75rem; }
+      .arch-arrow { display: none; }
+      .arch-stack { display: grid; grid-template-columns: 1fr; }
+      .arch-node { padding-right: 0; }
+      .pipeline, .chain { grid-template-columns: 1fr; }
+      .pipe-step, .hop { border-right: 0; border-bottom: 1px solid var(--line); margin-right: 0; margin-bottom: 0; padding: 0.8rem 0; }
+      .pipe-step:last-child, .hop:last-child { border-bottom: 0; }
+      .step-row { grid-template-columns: 2.9rem minmax(0, 1fr); }
+      .step-num { font-size: 2rem; }
+      .step-main h3 { font-size: 1.1rem; }
+
+      /* Data tables reflow into stacked rows on small screens (never hide columns). */
+      .table-scroll { overflow-x: visible; }
+      .data-table, .data-table.compact { min-width: 0; }
+      .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .data-table, .data-table tbody, .data-table tr { display: block; width: 100%; }
+      .data-table tr { border-top: 1px solid var(--line); padding-block: 0.8rem; }
+      .data-table tr:first-child { border-top: 0; }
+      .data-table td {
+        position: relative;
+        display: block;
+        width: 100%;
+        border-bottom: 0;
+        padding: 0.3rem 0 0.3rem 8rem;
+        min-height: 1.55rem;
+      }
+      .data-table td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        top: 0.42rem;
+        width: 7rem;
+        font-family: var(--font-mono);
+        font-size: var(--text-2xs);
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--fg-subtle);
+      }
+      .data-table td.state-cell { white-space: normal; }
+    }
+    @media (max-width: 26rem) {
+      .data-table td { padding-left: 0; }
+      .data-table td::before { position: static; display: block; width: auto; margin-bottom: 0.12rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+    @media print {
+      .topbar, .skip-link, .topbar-tools { display: none; }
+      main { padding-top: 0; }
+      .section { break-inside: avoid; }
+      .arch-panel, .callout, .proof-card, .confidence, .code-block { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="brand" href="#top" aria-label="OliUmbi split review home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-word">OliUmbi<span class="brand-ns">split</span></span>
+      </a>
+      <nav class="topnav" aria-label="Page sections">
+        <a href="#origin">Origin</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#data">Data</a>
+        <a href="#runtime">Runtime</a>
+        <a href="#evidence">Evidence</a>
+        <a href="#gates">Gates</a>
+        <a href="#act">Act</a>
+      </nav>
+      <div class="topbar-tools">
+        <span class="label meta-date">23 Dec 2026</span>
+        <button class="control" id="theme-toggle" type="button" aria-pressed="false">Light</button>
+      </div>
+    </div>
+  </header>
+
+  <header class="hero" id="top">
+    <div class="frame">
+      <div class="hero-meta">
+        <span class="label">Portfolio review</span>
+        <span class="label">Status &amp; confidence</span>
+        <span class="label">Production untouched</span>
+      </div>
+      <div class="hero-main">
+        <h1 class="hero-title">
+          <span class="hero-line">The split,</span>
+          <span class="hero-line"><em>proven.</em></span>
+        </h1>
+        <div class="hero-aside">
+          <div class="hero-square" aria-hidden="true"></div>
+          <p class="hero-lede">
+            The monolith is now an independent platform, web frontend and operations workspace — hardened,
+            documented and exercised against <strong>real production data on a disposable target</strong>.
+          </p>
+          <p class="hero-footnote">
+            Production still runs untouched on <code>apps</code>. Cutover comes only after the production operations are extracted and rehearsed on a replacement host.
+          </p>
+        </div>
+      </div>
+      <dl class="hero-facts" aria-label="Status at a glance">
+        <div class="fact">
+          <dt class="label">Production</dt>
+          <dd class="fact-value"><span class="state live">Live · untouched</span><span class="caption"><code>apps 2026.12.21.3</code> · V017 · fresh backup verified.</span></dd>
+        </div>
+        <div class="fact">
+          <dt class="label">Platform &amp; web</dt>
+          <dd class="fact-value"><span class="state ok">Verified offline</span><span class="caption">363 platform tests · 0 skipped · 148 web tests · real-data drill passed.</span></dd>
+        </div>
+        <div class="fact">
+          <dt class="label">Contracts</dt>
+          <dd class="fact-value"><span class="state ok">Bound &amp; checked</span><span class="caption">OpenAPI diff · split DB roles · design v0.19.0 checksum pins.</span></dd>
+        </div>
+        <div class="fact">
+          <dt class="label">Cutover</dt>
+          <dd class="fact-value"><span class="state wait">Not yet</span><span class="caption">Ops extraction + from-zero-host rehearsal remain.</span></dd>
+        </div>
+      </dl>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 01 · Origin -->
+    <section class="section" id="origin" aria-labelledby="origin-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">01 / Origin</span></span>
+            <span class="label">From one live monolith</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="origin-title">A split built around the rollback line.</h2>
+            <p class="section-intro">
+              <code>apps</code> is never modified during the split. Every new repo grows beside it, proves itself against backups of the live system, and only replaces it after a rehearsed cutover.
+            </p>
+          </div>
+        </div>
+
+        <ol class="step-list">
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">01</span>
+            <div class="step-main">
+              <div class="step-meta"><span class="label">Split</span><span class="caption">repository boundaries</span></div>
+              <h3>Separate the live monolith into owning repos</h3>
+            </div>
+            <div class="step-detail">
+              <p><strong>platform</strong> owns domain rules, persistence and Flyway migrations. <strong>web</strong> owns the four public sites and Studio. <strong>infrastructure</strong> becomes the workspace and operations owner. <strong>standards</strong> holds the portfolio map, conventions and verification baseline.</p>
+              <p><strong>design</strong> stays the independent design language; <strong>study</strong> (formerly <code>fhnw</code>) and <strong>cv</strong> remain independent local/personal projects.</p>
+              <div class="step-output"><span>Output</span> eight focused repos around the untouched production rollback target</div>
+            </div>
+          </li>
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">02</span>
+            <div class="step-main">
+              <div class="step-meta"><span class="label">Foundations</span><span class="caption">docs, licenses, tokens</span></div>
+              <h3>Standardize the basics across the portfolio</h3>
+            </div>
+            <div class="step-detail">
+              <p>Every repo gained a <code>README.md</code>, <code>AGENTS.md</code> and <code>documentation/</code> index. MIT licensing and third-party/font notices are in place for shared repos; <code>study</code> and <code>cv</code> stay private with content exceptions.</p>
+              <p>Design tokens moved to tagged artifacts; <code>study</code> was rebuilt from tracked <code>fhnw</code> content; <code>cv</code> got a checksum-pinned token copy and passing build/typecheck.</p>
+              <div class="step-output"><span>Output</span> portfolio map, decision index and per-repo verification commands in <code>standards</code></div>
+            </div>
+          </li>
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">03</span>
+            <div class="step-main">
+              <div class="step-meta"><span class="label">Rebuild</span><span class="caption">feature parity + hardening</span></div>
+              <h3>Build the working system, then harden the edges</h3>
+            </div>
+            <div class="step-detail">
+              <p><strong>platform</strong> covers identity/sessions, sites, assets, messaging, notifications, templates, analytics, audit and retention behind a versioned OpenAPI contract. <strong>web</strong> renders all sites and Studio, validates responses at runtime, handles rate limits and discloses platform degradation.</p>
+              <p>Database roles split into migrator/DDL and runtime DML-only. Local compose boots PostgreSQL, migration, role provisioning, platform and all five web sites with one command.</p>
+              <div class="step-output"><span>Output</span> runnable local stack, split DB roles, rate limits, request-ID logs and degraded-mode UX</div>
+            </div>
+          </li>
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">04</span>
+            <div class="step-main">
+              <div class="step-meta"><span class="label">Verify</span><span class="caption">repeatable proof, not memory</span></div>
+              <h3>Turn every contract into a repeatable check</h3>
+            </div>
+            <div class="step-detail">
+              <p>One entry point, <code>infrastructure/scripts/verify.mjs</code>, builds and boots the compose stack, runs HTTP smoke + CSRF checks, real-browser smoke (including seeded Studio login/logout) and degraded-mode smoke, checks generated-client freshness, token parity and runs the platform Maven suite on a disposable PostgreSQL 18 container.</p>
+              <p><code>--fast</code> is explicit and runs no Docker; skipped suites are never silently accepted. OpenAPI mirror parity plus a structural breaking-change diff protect the contract.</p>
+              <div class="step-output"><span>Output</span> one-command full verification + explicit fast mode + CI workflow definitions</div>
+            </div>
+          </li>
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">05</span>
+            <div class="step-main">
+              <div class="step-meta"><span class="label">Prove</span><span class="caption">data + browser on disposable targets</span></div>
+              <h3>Exercise real production data without touching production</h3>
+            </div>
+            <div class="step-detail">
+              <p>An older test host proved the upgrade path <strong>V012 → V017</strong>. A real production backup was taken (the only production action) and restored only into a disposable local PostgreSQL container: schema validation, media bytes, reads, writes, Studio login and browser pages all passed against production data.</p>
+              <p>Production stayed online throughout; all temporary production extracts, containers and decrypted data were deleted after the drill.</p>
+              <div class="step-output"><span>Output</span> recorded restore drill, production-backup offline drill and repeatable runbook</div>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 02 · Architecture -->
+    <section class="section" id="architecture" aria-labelledby="architecture-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">02 / Architecture</span></span>
+            <span class="label">One owner per job</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="architecture-title">Clean layers, explicit contracts.</h2>
+            <p class="section-intro">
+              Web renders and translates; platform owns truth and data; infrastructure owns the workspace and operations. Nothing reaches around a boundary.
+            </p>
+          </div>
+        </div>
+
+        <div class="arch-panel">
+          <div class="arch-flow" role="img" aria-label="Request flow: browser to Caddy edge, then web sites and Studio, then platform API, then PostgreSQL and media storage. Infrastructure wraps the system; design feeds consumers; study and cv stay independent.">
+            <div class="arch-node">
+              <span class="label">People</span>
+              <strong>Browser</strong>
+              <span>Visitors · Studio staff</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node">
+              <span class="label">Edge</span>
+              <strong>Caddy</strong>
+              <span>TLS DNS-01 · CSP · headers · client-IP limits · body limits</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node web">
+              <span class="label">Experience</span>
+              <strong>web</strong>
+              <span>4 public sites + Studio · SSR/BFF · CSRF · cookies · runtime validation</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-node platform">
+              <span class="label">Truth</span>
+              <strong>platform</strong>
+              <span>Domain · auth · assets · messaging · notifications · analytics · retention</span>
+            </div>
+            <span class="arch-arrow" aria-hidden="true">→</span>
+            <div class="arch-stack">
+              <div class="arch-node">
+                <span class="label">Data</span>
+                <strong>PostgreSQL 18</strong>
+                <span>Flyway V017 · split DB roles</span>
+              </div>
+              <div class="arch-node">
+                <span class="label">Files</span>
+                <strong>Media root</strong>
+                <span>Images &amp; documents</span>
+              </div>
+            </div>
+          </div>
+          <div class="arch-layers">
+            <div class="arch-layer">
+              <span class="label">Operations layer</span>
+              <strong>infrastructure</strong>
+              <span>Workspace entry, local compose, verification harness, OpenAPI diff, restore runbooks and the future production Ansible/Caddy/monitoring/backup extraction.</span>
+            </div>
+            <div class="arch-layer">
+              <span class="label">Design layer</span>
+              <strong>design → consumers</strong>
+              <span>Tagged releases with an exported tokens/fonts/identity artifact and sha256 manifest. <code>web</code>, <code>study</code> and <code>cv</code> pin <code>v0.19.0</code> in <code>design.lock.json</code>.</span>
+            </div>
+            <div class="arch-layer">
+              <span class="label">Independent projects</span>
+              <strong>study · cv</strong>
+              <span>Personal/local products. They consume design tokens only; they do not deploy on platform or infrastructure unless a real need appears.</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">Boundary rules and how they are enforced</h3>
+        <div class="table-scroll" role="region" aria-label="Boundary rules table" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Boundary</th><th scope="col">Contract</th><th scope="col">Enforced by</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Boundary">Browser ↔ web</td>
+                <td data-label="Contract"><strong>Same-origin CSRF, HttpOnly session cookie, runtime response validation.</strong> TanStack server functions attach explicit CSRF middleware; Studio login POST enforces same-origin; <code>__Host-studio_session</code> is Secure in production; every platform JSON response is validated against the checked-in OpenAPI schemas before the app sees it.</td>
+                <td data-label="Enforced by">Web tests (148), real-browser smoke, invalid-login alert and seeded login/logout cookie flow; degraded-mode browser smoke.</td>
+              </tr>
+              <tr>
+                <td data-label="Boundary">web ↔ platform</td>
+                <td data-label="Contract"><strong>Versioned HTTP/OpenAPI contract, stable error codes, request IDs.</strong> Errors cross as typed values with a standard envelope; platform rate limits return <code>429 rate.limited</code> + <code>Retry-After</code>; web maps it to a distinct <code>rate-limited</code> UX instead of a generic failure.</td>
+                <td data-label="Enforced by">OpenAPI mirror byte-parity; structural breaking-change diff (10 tests) vs <code>origin/main</code>; generated client freshness (<code>pnpm generate</code> must not change <code>schema.d.ts</code>); platform OpenAPI drift test.</td>
+              </tr>
+              <tr>
+                <td data-label="Boundary">platform ↔ PostgreSQL</td>
+                <td data-label="Contract"><strong>Flyway owns schema; migrator role owns DDL; runtime role is DML-only.</strong> Runtime cannot create schemas/tables; <code>studio</code> membership exists only for the notification view and legacy RLS compatibility. Legacy site roles/RLS stay frozen until the later schema-cleanup project.</td>
+                <td data-label="Enforced by"><code>ModuleTableOwnershipTest</code> SQL allowlist; local compose <code>platform-migrate</code> → <code>platform-roles</code>; verified in both restore drills (runtime <code>CREATE TABLE</code> denied).</td>
+              </tr>
+              <tr>
+                <td data-label="Boundary">infrastructure ↔ repos</td>
+                <td data-label="Contract"><strong>One workspace entry point.</strong> Bootstrap/checkout, compose, cross-repo contract checks, browser E2E, restore runbooks and future release pairing live here; product code never does.</td>
+                <td data-label="Enforced by"><code>scripts/workspace-check.mjs</code> and <code>scripts/verify.mjs</code> (full + fast); CI <code>workspace</code> and <code>stack-smoke</code> jobs.</td>
+              </tr>
+              <tr>
+                <td data-label="Boundary">design ↔ consumers</td>
+                <td data-label="Contract"><strong>Versioned artifact with sha256 manifest.</strong> Consumers never silently mix token versions; they pin the tag and consumed-file checksums and verify local copies plus the sibling design checkout when present.</td>
+                <td data-label="Enforced by"><code>design.lock.json</code> in <code>web</code>, <code>study</code>, <code>cv</code>; token parity scripts plus workspace-check version alignment against <code>design/package.json</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Critical: data safety -->
+    <section class="section" id="data" aria-labelledby="data-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">03 / Critical path · data</span></span>
+            <span class="label">Backup → migrate → gate</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="data-title">Data, roles and the rollback line.</h2>
+            <p class="section-intro">
+              The riskiest part of a split is data. The design keeps migration authority separate from runtime, proves both directions of the version gap, and never touches the live database during validation.
+            </p>
+          </div>
+        </div>
+
+        <div class="pipeline" role="img" aria-label="Cutover pipeline: backup, verify, restore, migrate, provision runtime role, start gated and take fresh backup.">
+          <div class="pipe-step"><span class="mono">01 / Backup</span><strong>Snapshot live</strong><span><code>pg_dump -Fc</code>, globals-only roles, media tar, manifest, SHA256SUMS, age-encrypted; server keeps 3 copies.</span></div>
+          <div class="pipe-step"><span class="mono">02 / Verify</span><strong>Decrypt &amp; check</strong><span>On the workstation with the recovery identity; outer tar check and <code>sha256sum -c SHA256SUMS</code>.</span></div>
+          <div class="pipe-step"><span class="mono">03 / Restore</span><strong>Fresh target</strong><span>Fresh PostgreSQL 18; globals + dump + media; reconcile table counts and media hashes before continuing.</span></div>
+          <div class="pipe-step"><span class="mono">04 / Migrate</span><strong>One-shot <code>--migrate</code></strong><span>Migrator/owner role runs Flyway only; app startup has migration disabled by default.</span></div>
+          <div class="pipe-step"><span class="mono">05 / Roles</span><strong>Runtime DML-only</strong><span><code>runtime-role.sql</code> grants table/sequence DML and <code>studio</code> membership; DDL stays denied.</span></div>
+          <div class="pipe-step"><span class="mono">06 / Gate</span><strong>Start &amp; verify</strong><span>Platform starts with <code>PLATFORM_FLYWAY_ENABLED=false</code>; health + smoke + browser gate the release; take a fresh backup.</span></div>
+        </div>
+
+        <h3 class="sub-heading">Database role contract</h3>
+        <div class="table-scroll" role="region" aria-label="Database roles table" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Role</th><th scope="col">Used by</th><th scope="col">Can</th><th scope="col">Cannot / boundary</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Role"><strong><code>apps_migrator</code></strong><span class="sub">migration / DDL owner</span></td>
+                <td data-label="Used by">One-shot <code>--migrate</code> only</td>
+                <td data-label="Can">Create/alter schemas and tables; owns Flyway history; historically superuser in the current stack.</td>
+                <td data-label="Cannot / boundary">Never handed to the running platform; production extraction must provision and rotate it from the vault via Ansible.</td>
+              </tr>
+              <tr>
+                <td data-label="Role"><strong>runtime role</strong><span class="sub"><code>PLATFORM_DATABASE_USER</code></span></td>
+                <td data-label="Used by">Platform runtime</td>
+                <td data-label="Can">SELECT/INSERT/UPDATE/DELETE on application tables, sequence usage, <code>studio</code> membership for the notification view and legacy RLS compatibility.</td>
+                <td data-label="Cannot / boundary">No DDL or ownership; <code>CREATE TABLE</code> returned <code>permission denied for schema public</code> in the drill.</td>
+              </tr>
+              <tr>
+                <td data-label="Role"><strong>legacy site roles</strong><span class="sub">identity, messaging, assets, site users</span></td>
+                <td data-label="Used by">Frozen schema baseline</td>
+                <td data-label="Can">Keep existing grants/policies/views readable until schema cleanup.</td>
+                <td data-label="Cannot / boundary">Not the runtime authorization boundary — app authorization and tests enforce site scoping; retirement is the later schema-cleanup project.</td>
+              </tr>
+              <tr>
+                <td data-label="Role"><strong>monitoring</strong></td>
+                <td data-label="Used by">postgres_exporter</td>
+                <td data-label="Can">Read statistics views / <code>pg_monitor</code>.</td>
+                <td data-label="Cannot / boundary">Never reads application tables; read-only monitoring is an explicit deployment exception.</td>
+              </tr>
+              <tr>
+                <td data-label="Role"><strong>backup</strong></td>
+                <td data-label="Used by">Nightly backup script / manual backup</td>
+                <td data-label="Can">Dump database/roles and archive media; encrypt archives to a workstation-held public key.</td>
+                <td data-label="Cannot / boundary">Server holds no decryption identity; backup access is an explicit deployment exception and backups stay encrypted at rest.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-heading">What the three data drills actually proved</h3>
+        <div class="table-scroll" role="region" aria-label="Data drills table" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Drill</th><th scope="col">Source</th><th scope="col">What passed</th><th scope="col">What it proves</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Drill"><strong>Upgrade path</strong><span class="sub">disposable test host</span></td>
+                <td data-label="Source">Old <code>apps 2026.11.28-test.3</code> at V012 (11 migrations)</td>
+                <td data-label="What passed">Clone migrated by current platform <code>--migrate</code> V012→V017 (5 migrations applied, 16 total); runtime role provisioned; DDL denied; health UP; public read 200; <code>/actuator/prometheus</code> 404 by default.</td>
+                <td data-label="What it proves">Forward migration works from an older real deployment shape, and the split role contract holds after upgrading.</td>
+              </tr>
+              <tr>
+                <td data-label="Drill"><strong>Archive restore</strong><span class="sub">test-host backup script</span></td>
+                <td data-label="Source">Encrypted backup archive produced with a disposable drill identity</td>
+                <td data-label="What passed">Checksums passed; every sampled row count matched; all 54 media hashes matched; V012→V017; restored image bytes matched; domain durable write; Studio login/logout and public site pages in headless Chrome.</td>
+                <td data-label="What it proves">The backup archive, restore procedure, media path and browser flows work from zero on a clean target.</td>
+              </tr>
+              <tr>
+                <td data-label="Drill"><strong>Production backup offline</strong><span class="sub">real production snapshot</span></td>
+                <td data-label="Source">Fresh production backup at V017; restored <strong>only</strong> into a disposable local PostgreSQL container</td>
+                <td data-label="What passed">Decrypt + checksums; all table row counts matched (only a live <code>analytics.view_daily</code> row arrived after the backup window); media file count/bytes/combined SHA-256 matched production; <code>--migrate</code> validated 16 migrations as a no-op at V017; runtime role DDL denied; public reads, image bytes, analytics write, public inquiry write, Studio session/logout, synthetic PNG upload (201, 7 variants) and browser content pages all passed.</td>
+                <td data-label="What it proves">The new platform + web run correctly on actual production data, not just synthetic fixtures, while production stays live and unmodified.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warning" role="note">
+          <span class="callout-glyph" aria-hidden="true">!</span>
+          <div class="callout-body">
+            <span class="label">Real gap found by the drill</span>
+            <p>On a bare cluster, replaying <code>globals.sql</code> as <code>postgres</code> stops at <code>GRANT pg_monitor TO monitoring … GRANTED BY apps_migrator</code> with <em>permission denied to grant privileges as role "apps_migrator"</em>. All roles are created; the grant must be completed as <code>apps_migrator</code> (<code>SET ROLE apps_migrator; GRANT pg_monitor TO monitoring WITH INHERIT TRUE;</code>). This workaround is written in <code>infrastructure/documentation/runbooks/restore.md</code> and must be encoded into the extracted backup/restore procedure.</p>
+          </div>
+        </div>
+        <div class="callout info" role="note">
+          <span class="callout-glyph" aria-hidden="true">i</span>
+          <div class="callout-body">
+            <span class="label">Cutover invariant</span>
+            <p><code>apps</code> stays the live system and rollback target until the replacement host passes a from-zero restore, the deploy workflow runs the one-shot <code>--migrate</code> gate, and a fresh backup is taken from the restored host. No production restore or migration has been performed.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Critical: runtime & security -->
+    <section class="section" id="runtime" aria-labelledby="runtime-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">04 / Critical path · runtime</span></span>
+            <span class="label">Request → truth → audit</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="runtime-title">Every request crosses explicit controls.</h2>
+            <p class="section-intro">
+              The new stack does not rely on one big perimeter: edge and platform rate limits are independent, web is a strict BFF, and platform stays authoritative for identity, data integrity and audit.
+            </p>
+          </div>
+        </div>
+
+        <div class="chain" role="img" aria-label="Request chain: browser to Caddy edge, web BFF, platform API, PostgreSQL and media.">
+          <div class="hop"><span class="label">01</span><strong>Browser</strong><span>HTTPS · same-origin requests · HttpOnly cookie</span></div>
+          <div class="hop"><span class="label">02</span><strong>Caddy edge</strong><span>TLS DNS-01 · CSP · headers · client-IP limits · body limits</span></div>
+          <div class="hop"><span class="label">03</span><strong>web BFF</strong><span>SSR · CSRF · runtime response validation · rate-limit UX</span></div>
+          <div class="hop"><span class="label">04</span><strong>platform</strong><span>Bearer session · app rate limits · domain transactions · locks · audit</span></div>
+          <div class="hop"><span class="label">05</span><strong>PostgreSQL + media</strong><span>Runtime DML-only · Flyway schema · assets storage</span></div>
+        </div>
+
+        <div class="table-scroll" role="region" aria-label="Runtime security controls table" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Layer</th><th scope="col">Implemented control</th><th scope="col">Operational behavior / proof</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Layer"><strong>Caddy edge</strong><span class="sub">currently lives in apps</span></td>
+                <td data-label="Implemented control">HTTPS with DNS-01 wildcard certs; HSTS; CSP; nosniff; frame denial; Referrer-Policy; Permissions-Policy; caching rules; per-client-IP rate limits and body limits (55 MB Studio, 10 MB sites).</td>
+                <td data-label="Operational behavior / proof">Public zone ≈20 events / 2s (IPv6 per /64); Studio login 10/min. Edge config is part of the pending production extraction; current production still serves traffic from <code>apps</code>.</td>
+              </tr>
+              <tr>
+                <td data-label="Layer"><strong>web</strong><span class="sub">TanStack Start</span></td>
+                <td data-label="Implemented control">Session cookie (<code>__Host-studio_session</code> Secure in production / <code>studio_session</code> local), SameSite=Lax, HttpOnly; explicit CSRF middleware on every site; same-origin check on <code>/api/session/login</code>; central runtime validation of successful platform JSON responses against OpenAPI.</td>
+                <td data-label="Operational behavior / proof">Invalid Studio login shows error alert; wrong-origin/missing CSRF gets 403; 429 / <code>rate.limited</code> maps to a distinct <code>rate-limited</code> page/login message; platform outage keeps legal/static pages available and dynamic pages disclose the unavailable state instead of hanging.</td>
+              </tr>
+              <tr>
+                <td data-label="Layer"><strong>platform</strong><span class="sub">Spring Boot</span></td>
+                <td data-label="Implemented control">Opaque bearer session tokens stored hashed; BCrypt(12) passwords; server-side permission checks; app-level fixed-window rate limits: <code>POST /api/v1/auth/sessions</code> 10/min and non-read <code>/api/v1/public/**</code> 60/min per client, returning <code>429 rate.limited</code> with <code>Retry-After</code>; trusted forwarded headers opt-in only.</td>
+                <td data-label="Operational behavior / proof">CSRF/session/logout/revocation tests; rate-limit filter tests plus live verification (10×401 then 429 direct and through Studio login). Health-only actuator by default; Prometheus opt-in for the private monitoring network.</td>
+              </tr>
+              <tr>
+                <td data-label="Layer"><strong>data integrity</strong><span class="sub">PostgreSQL</span></td>
+                <td data-label="Implemented control">Flyway migrations; transactional writes with row locks for stock/donation capacity; stable idempotency keys and unique-submission handling; restrictive asset references; retention with advisory lock; runtime DML-only grants.</td>
+                <td data-label="Operational behavior / proof">Migration tests, transaction/idempotency tests, module table-ownership allowlist; retention cleanup and session purge covered by integration tests.</td>
+              </tr>
+              <tr>
+                <td data-label="Layer"><strong>observability</strong><span class="sub">logs + metrics</span></td>
+                <td data-label="Implemented control">Request ID generated/propagated and placed in MDC + console pattern <code>[requestId]</code>; method/path logged on unexpected errors without query strings/PII; JSON structured log opt-in (<code>LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs</code>); queue gauges and retention freshness/failure meters.</td>
+                <td data-label="Operational behavior / proof">Metrics: <code>messaging_messages{status=…}</code>, <code>messaging_oldest_pending_age_seconds</code>, <code>messaging_queued_oldest_age_seconds</code>, <code>platform_retention_last_success_timestamp_seconds</code>, <code>platform_retention_failures_total</code>. Alert/runbook extraction remains open.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="proof-grid">
+          <div class="proof-card success">
+            <span class="label">Proven on production data</span>
+            <p><strong>Public reads + assets:</strong> all Jublawoma, Unclet and Zelglihof public endpoints returned 200 against the restored production snapshot; restored image bytes matched the stored variant SHA-256 and byte count.</p>
+            <span class="caption">Production-backup offline drill · disposable local target</span>
+          </div>
+          <div class="proof-card success">
+            <span class="label">Proven write paths</span>
+            <p><strong>Writes + uploads:</strong> analytics view POST incremented by 1; public Unclet inquiry persisted (+1) with notification rows; synthetic PNG upload returned 201 with 7 variants, public fetch 200 and +1 image/audit row.</p>
+            <span class="caption">Runtime role with DML grants; no DDL</span>
+          </div>
+          <div class="proof-card success">
+            <span class="label">Proven Studio flow</span>
+            <p><strong>Session lifecycle:</strong> session create/validate/list accounts/messages/traffic worked, logout returned 204 and reusing the token returned 401; browser login/dashboard/cookie/logout and restored content pages rendered with no uncaught errors.</p>
+            <span class="caption">Temporary drill admin inserted only in disposable copy</span>
+          </div>
+          <div class="proof-card success">
+            <span class="label">Proven degraded mode</span>
+            <p><strong>Failure is disclosed:</strong> with platform stopped, static/legal pages stay available and dynamic pages show the platform-unavailable state; all sites and Studio keep their provenance and branding.</p>
+            <span class="caption">Browser smoke + separate degraded-mode smoke in <code>verify.mjs</code></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 · Evidence scorecard -->
+    <section class="section" id="evidence" aria-labelledby="evidence-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">05 / Evidence</span></span>
+            <span class="label">Executed checks</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="evidence-title">A scorecard, not a promise.</h2>
+            <p class="section-intro">Everything below was run locally or on a disposable target. The full verification command is the single gate; fast mode is an explicit alternative that does not hide skips.</p>
+          </div>
+        </div>
+
+        <div class="table-scroll" role="region" aria-label="Verification scorecard table" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Area</th><th scope="col">Executed checks</th><th scope="col">Result</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Area"><strong>Platform</strong><span class="sub"><code>platform</code></span></td>
+                <td data-label="Executed checks"><code>mvnw clean test</code> on PostgreSQL 18: Spotless, Checkstyle, PMD, Spring Modulith verification, <code>ModuleTableOwnershipTest</code>, OpenAPI drift gate, integration + unit suites; JaCoCo report.</td>
+                <td data-label="Result"><span class="state ok">363 tests</span><span class="sub">0 failures · 0 errors · 0 skipped · 94.9% line / 78.9% branch coverage.</span></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Web</strong><span class="sub"><code>web</code></span></td>
+                <td data-label="Executed checks"><code>pnpm check</code> (Biome), <code>pnpm typecheck</code> with generated client check, <code>pnpm build</code>, <code>pnpm test</code>; runtime validation, rate-limit UX, cookie/CSRF and degraded-mode tests.</td>
+                <td data-label="Result"><span class="state ok">148 tests</span><span class="sub">Check/typecheck/build/test pass; design token parity 37 Studio + 29 Oliumbi tokens.</span></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Workspace</strong><span class="sub"><code>infrastructure/scripts/verify.mjs</code></span></td>
+                <td data-label="Executed checks">Full: compose build/boot, HTTP smoke (endpoints + Studio CSRF/same-origin), seeded smoke-admin browser login/dashboard/cookie → logout, degraded-mode browser smoke, web generate freshness + check/test, design/web/study/cv token parity, platform suite on disposable PostgreSQL. Fast: no Docker, explicit.</td>
+                <td data-label="Result"><span class="state ok">Full + fast pass</span><span class="sub">363 platform tests run with 0 skipped in full; browser checks require Chrome and are not silently skipped.</span></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Contracts</strong><span class="sub">OpenAPI + design</span></td>
+                <td data-label="Executed checks">Platform/web OpenAPI mirror byte-parity; structural compatibility diff (paths, operations, parameters, request/response schemas, enums, constraints) with 10 unit tests; generated client freshness; design <code>v0.19.0</code> sha256 pins verified in web/study/cv and matched to sibling design version.</td>
+                <td data-label="Result"><span class="state ok">Pass</span><span class="sub">Breaking-change check default base <code>origin/main</code> (override <code>--base</code> / <code>OPENAPI_BASE_REF</code>).</span></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Design publishing</strong><span class="sub"><code>design</code></span></td>
+                <td data-label="Executed checks">Static checks, 40 unit tests, deterministic <code>export-artifacts</code> with manifest; local annotated tag <code>v0.19.0</code>; release workflow validates tag = package version, runs checks, packages artifact on push.</td>
+                <td data-label="Result"><span class="state ok">Checks pass</span><span class="sub">Tag prepared locally; pushing it publishes the first GitHub release artifact.</span></td>
+              </tr>
+              <tr>
+                <td data-label="Area"><strong>Data drills</strong><span class="sub">test host + production backup</span></td>
+                <td data-label="Executed checks">Upgrade V012→V017; archive restore; production-backup offline drill (all detailed in section 03 and the restore runbook).</td>
+                <td data-label="Result"><span class="state ok">All passed</span><span class="sub">One globals grantor caveat documented; zero production mutations.</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · Decisions -->
+    <section class="section" id="decisions" aria-labelledby="decisions-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">06 / Locked directions</span></span>
+            <span class="label">How the portfolio works now</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="decisions-title">Decisions that keep it coherent.</h2>
+            <p class="section-intro">These are recorded in <code>standards/documentation/decisions.md</code> and implemented in the split, not just proposed.</p>
+          </div>
+        </div>
+
+        <div class="step-list">
+          <div class="step-row">
+            <span class="step-num" aria-hidden="true">A</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Boundaries</span></div><h3>One-way dependencies, versioned contracts</h3></div>
+            <div class="step-detail"><p>Routes → components → data/server functions → platform packages. Components never import routes; site-specific copy, layout and branding stay in the site. Platform validates domain input and remains authoritative; web validates platform responses at runtime.</p><div class="step-output"><span>State</span> implemented in platform + web · enforced by lint/architecture tests and runtime validation</div></div>
+          </div>
+          <div class="step-row">
+            <span class="step-num" aria-hidden="true">B</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Database</span></div><h3>Flyway owns schema; roles split by purpose</h3></div>
+            <div class="step-detail"><p>Migrator/DDL role runs only the one-shot <code>--migrate</code>; runtime is DML-only; backup and read-only monitoring remain explicit exceptions. Pre-launch migrations are edited in place; legacy RLS/site roles are frozen until the later schema cleanup project.</p><div class="step-output"><span>State</span> implemented locally + verified in both drills · production Ansible provisioning still to extract</div></div>
+          </div>
+          <div class="step-row">
+            <span class="step-num" aria-hidden="true">C</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Security &amp; limits</span></div><h3>Edge limits + app limits, disclosed degradation</h3></div>
+            <div class="step-detail"><p>Caddy/web handle browser client-IP limits and body limits; platform adds app-level limits for login and public writes with a distinct <code>rate.limited</code> error; web maps it to a distinct UX. Actuator defaults to <code>health</code> only; Prometheus is opt-in on the private monitoring network.</p><div class="step-output"><span>State</span> platform + web implemented and tested · edge/trusted forwarding part of production extraction</div></div>
+          </div>
+          <div class="step-row">
+            <span class="step-num" aria-hidden="true">D</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Observability</span></div><h3>Request IDs, restricted metrics, core alerts</h3></div>
+            <div class="step-detail"><p>Structured-friendly logs carry request IDs, never secrets or PII; unexpected errors log method/path only. Queue and retention freshness/failure meters exist for Prometheus; the production alert rules and runbooks still need to be extracted/adapted from <code>apps</code>.</p><div class="step-output"><span>State</span> platform logging/metrics done · Prometheus/Alertmanager extraction pending</div></div>
+          </div>
+          <div class="step-row">
+            <span class="step-num" aria-hidden="true">E</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Verification</span></div><h3>Compose-backed by default; skips stay visible</h3></div>
+            <div class="step-detail"><p><code>verify.mjs</code> is the default gate and requires Docker, PostgreSQL, browser and the integration suite. <code>--fast</code> is an explicit no-Docker path. Full workspace smoke runs in CI; missing Chrome or skipped integration suites fail rather than pass quietly.</p><div class="step-output"><span>State</span> local full + fast pass · CI runs on next push</div></div>
+          </div>
+          <div class="step-row">
+            <span class="step-num" aria-hidden="true">F</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Design publishing</span></div><h3>Tagged artifact with checksum pins</h3></div>
+            <div class="step-detail"><p><code>design</code> exports a versioned artifact containing tokens, fonts, identity, license and a deterministic sha256 manifest. Consumers pin version/ref and consumed-file hashes in <code>design.lock.json</code> and fail on drift; no shared component library is forced.</p><div class="step-output"><span>State</span> export + release workflow + consumer pins done · publish tag on push</div></div>
+          </div>
+          <div class="step-row">
+            <span class="step-num" aria-hidden="true">G</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Scope</span></div><h3>Only real runtime needs join platform/infrastructure</h3></div>
+            <div class="step-detail"><p>All projects sit under the OliUmbi umbrella but are not all connected. <code>study</code> and <code>cv</code> stay independent local/personal tools using design tokens only; products with a real runtime need use platform + web + infrastructure.</p><div class="step-output"><span>State</span> recorded in standards map + consumer project docs</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 · Remaining gates -->
+    <section class="section" id="gates" aria-labelledby="gates-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">07 / Remaining gates</span></span>
+            <span class="label">Before touching production</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="gates-title">What is deliberately still open.</h2>
+            <p class="section-intro">None of these blocks using the new repos locally or reviewing the split. All are prerequisites for switching production.</p>
+          </div>
+        </div>
+
+        <div class="table-scroll" role="region" aria-label="Remaining cutover gates table" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr><th scope="col">Gate</th><th scope="col">Current gap</th><th scope="col">Done when</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Gate"><strong>Production ops extraction</strong><span class="sub">highest priority</span></td>
+                <td data-label="Current gap">Ansible, Quadlet/systemd units, Caddy config/image, monitoring/alerts, backup script and vault templates still live in <code>apps</code>; no production config has been changed.</td>
+                <td data-label="Done when">Adapted/moved into <code>infrastructure</code> with syntax/config validation and no edits to live units; environment manifest pins exact image tags.</td>
+              </tr>
+              <tr>
+                <td data-label="Gate"><strong>Role &amp; vault provisioning</strong></td>
+                <td data-label="Current gap">Local compose provisions runtime role from SQL; production must create and rotate migrator, runtime, legacy, monitoring and backup credentials from the vault through Ansible.</td>
+                <td data-label="Done when">Fresh host gets roles from vault; verifier confirms runtime DDL is denied and backup/monitoring exceptions are explicit.</td>
+              </tr>
+              <tr>
+                <td data-label="Gate"><strong>From-zero-host rehearsal</strong></td>
+                <td data-label="Current gap">Drills restored into disposable PostgreSQL containers, not a newly built full host. Caddy DNS-01/TLS, DNS/re-directs and post-restore backup remain untested end-to-end.</td>
+                <td data-label="Done when">Replacement host builds from code, deploys via Ansible, restores a fresh backup, runs one-shot <code>--migrate</code> as a rollout gate, verifies TLS/sites/Studio and takes + pulls a fresh backup. Encode the globals grantor workaround in the procedure.</td>
+              </tr>
+              <tr>
+                <td data-label="Gate"><strong>Push, CI &amp; publishing</strong></td>
+                <td data-label="Current gap">Everything is committed locally only. CI workflows have not run on the remote repositories; the OpenAPI base-SHA gate needs explicit wiring in platform PR CI.</td>
+                <td data-label="Done when">Repos pushed and CI green; design tag <code>v0.19.0</code> pushed to publish its GitHub release artifact; <code>OPENAPI_BASE_REF</code>/base SHA set in platform PR CI.</td>
+              </tr>
+              <tr>
+                <td data-label="Gate"><strong>Browser E2E &amp; observability follow-through</strong></td>
+                <td data-label="Current gap">Successful Studio login/logout and public content pages are covered; public browser form submissions, uploads through the UI and browser-fetch CSRF rejection are not. Prometheus/Alertmanager rules and runbooks still need extraction/adaptation; health/metrics must be restricted to the monitoring network.</td>
+                <td data-label="Done when">Those browser flows are automated in the verification harness; extracted alerts cover platform down/5xx, queue/worker stuck, backup stale, retention stale/failure and disk/media, with runbooks and owners recorded.</td>
+              </tr>
+              <tr>
+                <td data-label="Gate"><strong>Cutover &amp; archive</strong></td>
+                <td data-label="Current gap">No cutover window or owner sign-off yet; old production remains the source of truth. Canonical ADRs still sit in <code>apps/assessment</code>; <code>study</code> identity rename is pending.</td>
+                <td data-label="Done when">Owner review, cutover rehearsal, production switch, rollback window passes, then <code>apps</code> archived and canonical decisions moved to owning repos/<code>standards</code>; <code>study</code> identity pass recorded as a design decision.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 · Confidence -->
+    <section class="section" id="confidence" aria-labelledby="confidence-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">08 / Confidence</span></span>
+            <span class="label">Receipts included</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="confidence-title">Why this is believable.</h2>
+            <p class="section-intro">The hardest proof is not a green unit test: it is restoring real production data on a disposable target and watching the new stack read it, write to it and render it in a browser.</p>
+          </div>
+        </div>
+
+        <div class="confidence">
+          <span class="label">Status statement</span>
+          <p class="confidence-quote">Real data passed. Production stayed untouched. The remaining work is deliberate, not discoverable.</p>
+          <div class="confidence-grid">
+            <div class="proof-line"><span class="tick" aria-hidden="true">✓</span><span><strong>Real data works.</strong> New platform + web read, wrote, served media and uploaded against a restored real production backup.</span></div>
+            <div class="proof-line"><span class="tick" aria-hidden="true">✓</span><span><strong>Upgrade path works.</strong> Older V012 deployment shape migrated to V017 through current platform with split roles and no runtime DDL.</span></div>
+            <div class="proof-line"><span class="tick" aria-hidden="true">✓</span><span><strong>Users are covered.</strong> All sites and Studio render; browser login/logout, invalid-login alert, degraded mode and restored content pages pass.</span></div>
+            <div class="proof-line"><span class="tick" aria-hidden="true">✓</span><span><strong>Production is protected.</strong> <code>apps</code> was never modified; a fresh encrypted backup exists; restore steps are repeatable and drilled.</span></div>
+            <div class="proof-line"><span class="tick" aria-hidden="true">✓</span><span><strong>Regression is guarded.</strong> 363 platform tests, 148 web tests, 10 OpenAPI compat tests, token pins and compose-backed browser/API smoke exist.</span></div>
+            <div class="proof-line"><span class="tick" aria-hidden="true">✓</span><span><strong>Debt is visible.</strong> Every remaining gate and owner decision is written in the work registers, not left in chat history.</span></div>
+          </div>
+          <p class="caveat"><strong>Not claimed yet:</strong> production Ansible/Caddy/monitoring extraction, from-zero-host deployment, real DNS/TLS re-issuance and the cutover itself. Keeping those separate is what makes the current state safe to hand over.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 · Next steps -->
+    <section class="section" id="next" aria-labelledby="next-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">09 / Next moves</span></span>
+            <span class="label">Ordered path to cutover</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="next-title">Four phases, production live throughout.</h2>
+            <p class="section-intro">Each phase ends with an observable exit condition. Do not skip ahead to cutover before a fresh host has restored real data and passed the migration gate.</p>
+          </div>
+        </div>
+
+        <ol class="step-list">
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">01</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Extract</span><span class="caption">no production change</span></div><h3>Bring production ops into <code>infrastructure</code></h3></div>
+            <div class="step-detail"><p>Copy/adapt Ansible roles, Quadlet units, Caddy config/image, Prometheus/Alertmanager/Grafana, backup script and vault templates. Validate syntax/config locally; leave live units untouched until cutover. Pin exact image tags and define the environment manifest/rollback target.</p><div class="step-output"><span>Exit</span> extracted configs validate; no secret enters git; production still runs old <code>apps</code></div></div>
+          </li>
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">02</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Rehearse</span><span class="caption">replacement host from zero</span></div><h3>Prove a fresh host from a fresh backup</h3></div>
+            <div class="step-detail"><p>Build a replacement host through Ansible; provision roles from the vault; obtain DNS-01/TLS certificates; restore a pulled backup; run the one-shot <code>--migrate</code> gate; verify every site, Studio, images, public writes, uploads and mail; take + pull a fresh backup from the restored host. Encode the <code>globals.sql</code> grantor fix.</p><div class="step-output"><span>Exit</span> runbook acceptance passes on the replacement host, with rollback still intact</div></div>
+          </li>
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">03</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Publish</span><span class="caption">push local commits + tag</span></div><h3>Push the repos and make CI green</h3></div>
+            <div class="step-detail"><p>Push each repo; verify workflows run. Push design tag <code>v0.19.0</code> so its release artifact exists. Add the explicit base-SHA OpenAPI gate to platform PR CI (optionally switch consumers from verified copies to fetched artifact later).</p><div class="step-output"><span>Exit</span> origin matches local; CI green; design release artifact published</div></div>
+          </li>
+          <li class="step-row">
+            <span class="step-num" aria-hidden="true">04</span>
+            <div class="step-main"><div class="step-meta"><span class="label">Cutover</span><span class="caption">owner review + window</span></div><h3>Switch production, keep the rollback line</h3></div>
+            <div class="step-detail"><p>After owner review and a rehearsal pass, run the cutover window: final backup, deploy new stack with migration gate, verify sites/Studio/mail, keep <code>apps</code> untouched as rollback until accepted. Then archive <code>apps</code>, move canonical ADRs to owning repos/<code>standards</code>, and schedule the post-cutover polish list.</p><div class="step-output"><span>Exit</span> production on new stack accepted; rollback retired only after evidence</div></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 10 · Act -->
+    <section class="section" id="act" aria-labelledby="act-title">
+      <div class="frame">
+        <div class="section-head">
+          <div class="section-kicker">
+            <span class="section-kicker-main"><span class="signal-mark" aria-hidden="true"></span><span class="label">10 / Your move</span></span>
+            <span class="label">How to act now</span>
+          </div>
+          <div class="section-title-row">
+            <h2 class="section-title" id="act-title">Keep production steady. Verify locally. Decide next.</h2>
+            <p class="section-intro">You do not need to deploy anything to inspect or verify the split. Nothing has been pushed, and production is still the live system.</p>
+          </div>
+        </div>
+
+        <div class="action-grid">
+          <div class="panel">
+            <h3>Run verification yourself</h3>
+            <p>From the workspace root, start the local stack and run the same gates used during the split:</p>
+            <div class="code-block">
+              <div class="code-label">shell · local workspace</div>
+              <pre><code>cd infrastructure
+cp .env.local.example .env.local
+docker compose -f compose.local.yaml --env-file .env.local up -d --build
+
+node scripts/verify.mjs        # full: compose + browser + integration tests
+node scripts/verify.mjs --fast # explicit fast mode: no Docker/Postgres/browser</code></pre>
+            </div>
+            <span class="hint">If local port <code>5432</code> is already in use, set <code>POSTGRES_PORT=55432</code> in the shell or <code>.env.local</code>. Full verification cleans up its compose stack and disposable PostgreSQL container.</span>
+          </div>
+
+          <div class="panel">
+            <h3>Source of truth</h3>
+            <ul class="link-list">
+              <li><a href="../../standards/README.md"><code>standards/README.md</code></a><span>portfolio map, conventions, licensing</span></li>
+              <li><a href="../../standards/verification.md"><code>standards/verification.md</code></a><span>exact per-repo verification commands</span></li>
+              <li><a href="runbooks/restore.md"><code>infrastructure/documentation/runbooks/restore.md</code></a><span>restore procedure + drill records + globals caveat</span></li>
+              <li><a href="../../standards/documentation/work/open-work.md"><code>standards/documentation/work/open-work.md</code></a><span>live portfolio backlog + owner calls</span></li>
+              <li><a href="../../platform/documentation/operations.md"><code>platform/documentation/operations.md</code></a><span>DB roles, rate limits, observability</span></li>
+              <li><a href="../../design/README.md"><code>design/README.md</code></a><span>artifact publishing + version pinning</span></li>
+            </ul>
+            <span class="hint"><strong>Workspace state:</strong> all new work is committed locally across the repos; nothing is pushed. The <code>design</code> tag <code>v0.19.0</code> is local and will publish its artifact when pushed.</span>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:1.75rem">
+          <h3>Owner decisions when you are ready</h3>
+          <ul class="decision-list">
+            <li><strong>Choose the replacement host and cutover window.</strong> The production-ops extraction and from-zero rehearsal need a target where Caddy/DNS-01/TLS and Ansible deploy can be exercised without touching live traffic.</li>
+            <li><strong>Confirm image/release pairing.</strong> Decide registry names and the environment manifest format for pinning exact platform/web image tags and rollback targets.</li>
+            <li><strong>Pick design consumption mode.</strong> Keep the current verified local copies pinned in <code>design.lock.json</code>, or switch consumers to fetching the published <code>v0.19.0</code> release tarball in builds. Both use the same sha256 pin.</li>
+            <li><strong>Schedule the <code>study</code> identity pass.</strong> The repo/content import is complete, but product name, mark, domain, links and storage keys still carry the old <code>fhnw</code> identity until that design pass is done.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <div class="footer-wordmark">OliUmbi<em>.split review</em></div>
+      <div class="footer-meta">
+        <span class="label">23 Dec 2026</span>
+        <span class="label">Source: workspace docs &amp; recorded drills</span>
+        <span class="label">Production untouched</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const toggle = document.getElementById("theme-toggle");
+    const root = document.documentElement;
+    toggle?.addEventListener("click", () => {
+      const next = root.dataset.theme === "light" ? "dark" : "light";
+      root.dataset.theme = next;
+      toggle.textContent = next === "light" ? "Dark" : "Light";
+      toggle.setAttribute("aria-pressed", String(next === "light"));
+    });
+  </script>
+</body>
+</html>
