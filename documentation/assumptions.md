@@ -15,4 +15,6 @@
 - Full Ansible/Caddy/monitoring/backup extraction is deferred to the later
   infrastructure phase; the local compose is the implemented local path.
 - Workspace responsibilities are assigned here (bootstrap, contract parity, E2E,
-  release pairing) but the tooling/scripts are not implemented yet.
+  release pairing); bootstrap/workspace-check/verify/browser smoke and the
+  restore drill runbook are implemented; deeper interaction E2E, release pairing
+  and full from-zero-host restore acceptance remain open.

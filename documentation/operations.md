@@ -71,3 +71,23 @@ one-shot platform migration job before rollout, keep backup/monitoring as
 explicit DB-access exceptions and keep rollback manifests. Production
 Ansible/Quadlet/Caddy/monitoring/backup extraction is still open work in this
 repo.
+
+Production-copy verification (2026-12-23): on the disposable test host running
+old apps `2026.11.28-test.3` (Flyway V012), the current platform image migrated
+a database clone V012→V017 with the existing owner/migrator role; a runtime role
+provisioned by `postgres/runtime-role.sql` had DML grants and `studio`
+membership, was denied DDL, and ran the platform with health UP, a public read
+returning 200 and `/actuator/prometheus` 404 by default. This exercised the
+upgrade path and split-role contract against real-shaped data, not the
+production Ansible/vault provisioning.
+
+Archive restore drill (2026-12-23): the backup script produced an age-encrypted
+archive using a disposable drill identity; checksums passed, database row counts
+and all 54 media hashes matched the source, the restored V012 database migrated
+to V017 through the split migrator/runtime roles, and public API reads, an
+image byte-hash check, an analytics durable write and Studio/site browser
+pages passed on a disposable local target. See
+[runbooks/restore.md](runbooks/restore.md). Remaining acceptance gates are a
+from-zero host via Ansible, production identity/WireGuard pull, Caddy
+DNS-01/TLS, a fresh backup from the restored host and the deploy migration
+gate.

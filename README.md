@@ -78,6 +78,8 @@ still render.
 
 - [documentation/README.md](documentation/README.md) — decisions, design,
   features, operations and assumptions.
+- [documentation/runbooks/restore.md](documentation/runbooks/restore.md) —
+  restore procedure and 2026-12-23 archive restore drill record.
 - [LICENSE](LICENSE) — MIT code license.
 - Workspace standards: `../standards`.
 
