@@ -32,6 +32,8 @@ jobs:
           node-version: 26
       - name: workspace check
         run: node infrastructure/scripts/workspace-check.mjs
+      - name: workspace script tests
+        run: node --test infrastructure/scripts/openapi-compat.test.mjs
 
   stack-smoke:
     runs-on: ubuntu-latest

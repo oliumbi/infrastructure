@@ -16,6 +16,7 @@
 - `scripts/smoke.mjs` — HTTP smoke against the running local stack, plus
   Studio login same-origin/CSRF route checks (missing/cross-origin -> 403,
   same-origin bad credentials -> 401).
+- `scripts/openapi-compat.mjs` + `scripts/openapi-compat.test.mjs` — structural OpenAPI breaking-change check against a base ref/file (currently compares platform's checked-in spec with `origin/main`/`HEAD` or `OPENAPI_BASE_REF`/`--base`; run by `workspace-check.mjs` and `verify.mjs`); test suite 10 cases.
 - `scripts/browser-smoke.mjs` + `scripts/lib/cdp.mjs` — zero-dependency headless
   Chrome smoke (Studio login page, all sites, static legal page, uncaught page
   errors, Studio invalid-login error alert).

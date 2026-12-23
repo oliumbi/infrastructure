@@ -51,7 +51,9 @@ Maven reports skipped integration suites explicitly.
 `bootstrap.mjs` checks sibling repos, optionally clones missing public repos
 (`--clone`) and creates `.env.local` from `.env.local.example`.
 `workspace-check.mjs` checks required sibling repos and docs/licensing basics,
-OpenAPI mirror parity,
+OpenAPI mirror parity, OpenAPI structural compatibility against the platform
+base ref (`origin/main`, falling back to `HEAD`; override with
+`OPENAPI_BASE_REF` or run `node scripts/openapi-compat.mjs --base <ref|file>`),
 generated web types presence and `docker compose config` (skips compose config
 with a warning when Docker is unavailable). CI checks out `platform` and `web`
 as siblings, runs `workspace-check.mjs`, builds/boots the compose stack, and

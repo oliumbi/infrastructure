@@ -108,6 +108,14 @@ function webChecks() {
 	run("pnpm", ["test"], { cwd: web });
 }
 
+function openapiChecks() {
+	run(process.execPath, [path.join(root, "scripts", "openapi-compat.mjs")]);
+	run(process.execPath, [
+		"--test",
+		path.join(root, "scripts", "openapi-compat.test.mjs"),
+	]);
+}
+
 function tokenChecks() {
 	const webScript = path.join(workspace, "web", "scripts", "check-design-tokens.mjs");
 	if (existsSync(webScript)) run(process.execPath, [webScript], { cwd: workspace });
@@ -141,6 +149,7 @@ try {
 		delete cleanEnv.PLATFORM_TEST_DATABASE_USER;
 		delete cleanEnv.PLATFORM_TEST_DATABASE_PASSWORD;
 		platformMaven(cleanEnv, ["-B", "-ntp", "test"]);
+		openapiChecks();
 		webChecks();
 		tokenChecks();
 		console.log("\nWorkspace verify (fast) passed; integration/browser checks require full mode.");

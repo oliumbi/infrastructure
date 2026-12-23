@@ -45,8 +45,11 @@ node scripts/verify.mjs                # full: workspace-check + compose build/b
 node scripts/verify.mjs --fast         # explicit fast mode: no Docker/Postgres/browser; workspace-check --skip-docker + repo unit checks
 ```
 
-`verify.mjs` is the compose-backed default verification entry point; it creates
-a disposable PostgreSQL 18 container for the platform suite (Flyway from zero,
+- `node scripts/workspace-check.mjs --skip-docker` checks siblings, docs/licensing, OpenAPI mirror parity + structural compatibility (default base `origin/main`, else `HEAD`; override `OPENAPI_BASE_REF` or run `node scripts/openapi-compat.mjs --base <ref|file>`) and compose config.
+
+`verify.mjs` is the compose-backed default verification entry point; it runs
+the OpenAPI compatibility CLI + `node --test scripts/openapi-compat.test.mjs`,
+creates a disposable PostgreSQL 18 container for the platform suite (Flyway from zero,
 integration tests run) and cleans up the stack (`--keep-stack` keeps it,
 `--no-build` reuses images). If your local 5432 port is taken, set
 `POSTGRES_PORT` in `.env.local` (for example `55432`).

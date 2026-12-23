@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { runOpenApiCompat } from "./openapi-compat.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = path.resolve(root, "..");
@@ -67,6 +68,24 @@ if (existsSync(platformSpecPath) && existsSync(webSpecPath)) {
   }
 } else {
   fail(`missing OpenAPI contract file(s): ${path.relative(workspace, platformSpecPath)} / ${path.relative(workspace, webSpecPath)}`);
+}
+
+if (existsSync(platformSpecPath)) {
+  try {
+    const compat = runOpenApiCompat({
+      repo: path.join(workspace, "platform"),
+      current: platformSpecPath,
+    });
+    if (compat.changes.length === 0) {
+      ok(`OpenAPI structurally compatible with ${compat.baseSource}`);
+    } else {
+      for (const change of compat.changes) {
+        fail(`OpenAPI breaking change at ${change.location}: ${change.message} (vs ${compat.baseSource})`);
+      }
+    }
+  } catch (error) {
+    fail(`OpenAPI structural compatibility check failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 if (existsSync(path.join(workspace, "web", "packages", "platform-client", "src", "schema.d.ts"))) {
