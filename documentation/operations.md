@@ -33,12 +33,17 @@ pairing belong here; only the compose stack exists so far.
 ## Checks
 
 ```powershell
+node scripts/bootstrap.mjs
 node scripts/workspace-check.mjs
 docker compose -f compose.local.yaml --env-file .env.local up -d --build
 node scripts/smoke.mjs
+node scripts/browser-smoke.mjs
 ```
 
-`workspace-check.mjs` checks required sibling repos, OpenAPI mirror parity,
+`bootstrap.mjs` checks sibling repos, optionally clones missing public repos
+(`--clone`) and creates `.env.local` from `.env.local.example`.
+`workspace-check.mjs` checks required sibling repos and docs/licensing basics,
+OpenAPI mirror parity,
 generated web types presence and `docker compose config` (skips compose config
 with a warning when Docker is unavailable). CI checks out `platform` and `web`
 as siblings, runs `workspace-check.mjs`, builds/boots the compose stack, and

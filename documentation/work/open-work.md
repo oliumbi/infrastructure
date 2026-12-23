@@ -5,7 +5,7 @@ Workspace, production infrastructure and cutover follow-ups.
 ## Workspace basics (decided: infrastructure is the workspace)
 
 - [ ] **Workspace build/smoke CI**: local `docker compose build` + `up -d` + `smoke.mjs` + `browser-smoke.mjs` pass (verified 2026-12-23; `.gitattributes` keeps LF so Windows checkouts build Linux formatting checks). CI workflow includes sibling checkout + `workspace-check.mjs` and a `stack-smoke` job that builds/boots the stack and runs both smoke scripts; verify it on the next push.
-- [ ] **Bootstrap/checkout contract**: `workspace-check.mjs` reports missing siblings; document/validate the sibling checkout layout or add workspace scripts/manifest so a new checkout can bootstrap the stack and run checks from `infrastructure`.
+- [x] **Bootstrap/checkout contract**: `scripts/bootstrap.mjs` reports missing siblings, clones with `--clone` and creates `.env.local`; `workspace-check.mjs` validates documentation basics, licensing policy and sibling presence. Keep the clone list in sync with the standards map.
 - [x] **Cross-repo contract parity** (workspace-check + CI): `scripts/workspace-check.mjs` compares platform/web OpenAPI copies; still add a breaking-change check (e.g. oasdiff) and generated-client freshness when `web` dependencies are available.
 - [ ] **Browser E2E harness**: `scripts/browser-smoke.mjs` covers rendered Studio login page/all sites/static legal page and uncaught errors in headless Chrome; still add deeper interactions (login/logout cookie flow, CSRF rejection, forms, uploads, degraded mode when platform is down) and release it with CI.
 - [ ] **Release pairing/manifest**: pin exact `platform`/`web` image tags and `vMAJOR.MINOR.PATCH` versions per environment with rollback manifest; currently no tags exist.

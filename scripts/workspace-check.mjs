@@ -75,6 +75,26 @@ if (existsSync(path.join(workspace, "web", "packages", "platform-client", "src",
   fail("web/packages/platform-client/src/schema.d.ts is missing");
 }
 
+const docsRepos = ["platform", "web", "standards", "design", "study", "cv"];
+for (const repo of docsRepos) {
+  const repoRoot = path.join(workspace, repo);
+  if (!existsSync(repoRoot)) continue;
+  const requiredDocs = ["README.md", "AGENTS.md", "documentation/README.md"];
+  for (const rel of requiredDocs) {
+    if (!existsSync(path.join(repoRoot, rel))) fail(`${repo} missing ${rel}`);
+  }
+  if (existsSync(path.join(repoRoot, "docs"))) fail(`${repo} still has docs/; standard layout is documentation/`);
+  ok(`${repo} documentation basics present`);
+}
+for (const repo of ["platform", "web", "standards", "infrastructure", "design"]) {
+  if (!existsSync(path.join(workspace, repo, "LICENSE"))) fail(`${repo} missing MIT LICENSE`);
+}
+if (existsSync(path.join(root, "LICENSE"))) ok("infrastructure LICENSE present");
+for (const repo of ["study", "cv"]) {
+  if (!existsSync(path.join(workspace, repo))) continue;
+  if (existsSync(path.join(workspace, repo, "LICENSE"))) warn(`${repo} has LICENSE but is currently private/all-rights by policy`);
+}
+
 if (process.argv.includes("--skip-docker")) {
   warn("skipped docker compose config (--skip-docker)");
 } else {

@@ -36,13 +36,17 @@ The workspace currently expects sibling checkouts (`../platform`, `../web`, `../
 ## Commands
 
 ```powershell
+node scripts/bootstrap.mjs            # report missing siblings / create .env.local; add --clone to clone missing repos
 node scripts/workspace-check.mjs
 docker compose -f compose.local.yaml --env-file .env.local up -d --build
 node scripts/smoke.mjs
 node scripts/browser-smoke.mjs
 ```
 
-`workspace-check.mjs` verifies sibling checkouts, OpenAPI mirror parity
+`bootstrap.mjs` checks sibling repos next to `infrastructure`, optionally clones
+missing public repos (`--clone`) and copies `.env.local.example` to `.env.local`
+when absent. `workspace-check.mjs` verifies sibling checkouts, documentation
+basics and licensing policy, OpenAPI mirror parity
 (`platform/openapi/openapi-v1.json` vs `web/packages/platform-client/openapi-v1.json`)
 and the rendered compose config. `smoke.mjs` polls the local stack endpoints
 until healthy or the timeout expires (`--timeout-ms=60000` by default).
