@@ -155,6 +155,12 @@ try {
 		compose(noBuild ? ["up", "-d"] : ["up", "-d", "--build"], composeEnv);
 		run(process.execPath, [path.join(root, "scripts", "smoke.mjs"), "--timeout-ms=120000"]);
 		run(process.execPath, [path.join(root, "scripts", "browser-smoke.mjs")]);
+		compose(["stop", "platform"], composeEnv);
+		run(process.execPath, [path.join(root, "scripts", "degraded-smoke.mjs")]);
+		if (keepStack) {
+			compose(["start", "platform"], composeEnv);
+			run(process.execPath, [path.join(root, "scripts", "smoke.mjs"), "--timeout-ms=60000"]);
+		}
 		webChecks();
 		tokenChecks();
 

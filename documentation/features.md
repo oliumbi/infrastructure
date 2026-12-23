@@ -19,6 +19,9 @@
 - `scripts/browser-smoke.mjs` + `scripts/lib/cdp.mjs` — zero-dependency headless
   Chrome smoke (Studio login page, all sites, static legal page, uncaught page
   errors, Studio invalid-login error alert).
+- `scripts/degraded-smoke.mjs` — headless Chrome degraded-mode check run by
+  `verify.mjs` with platform stopped (static legal page available, dynamic home
+  shows disclosed unavailable state, Oliumbi/Studio static screens available).
 - `scripts/workspace-check.mjs` also verifies sibling checkouts and OpenAPI
   mirror parity; `.gitattributes` keeps text files LF so container builds match
   Linux formatting checks.
