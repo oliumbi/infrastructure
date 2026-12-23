@@ -36,9 +36,16 @@ The workspace currently expects sibling checkouts (`../platform`, `../web`, `../
 ## Commands
 
 ```powershell
-docker compose -f compose.local.yaml --env-file .env.local.example config
+node scripts/workspace-check.mjs
 docker compose -f compose.local.yaml --env-file .env.local up -d --build
+node scripts/smoke.mjs
 ```
+
+`workspace-check.mjs` verifies sibling checkouts, OpenAPI mirror parity
+(`platform/openapi/openapi-v1.json` vs `web/packages/platform-client/openapi-v1.json`)
+and the rendered compose config. `smoke.mjs` polls the local stack endpoints
+until healthy or the timeout expires (`--timeout-ms=60000` by default). CI
+checks out `platform` and `web` as siblings and runs `workspace-check.mjs`.
 
 ## Documentation
 

@@ -5,10 +5,26 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  compose-config:
+  workspace:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: validate local compose
-        run: docker compose -f compose.local.yaml --env-file .env.local.example config >/dev/null
+        with:
+          path: infrastructure
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OliUmbi/platform
+          path: platform
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OliUmbi/web
+          path: web
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 26
+      - name: workspace check
+        run: node infrastructure/scripts/workspace-check.mjs

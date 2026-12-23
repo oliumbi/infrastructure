@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/**
+ * Workspace baseline check for OliUmbi sibling checkouts.
+ *
+ * Verifies that required repos/files exist, that the checked-in platform
+ * OpenAPI spec and its web client copy match, and (when Docker is available)
+ * that the local compose configuration renders.
+ *
+ * Usage: node scripts/workspace-check.mjs
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const workspace = path.resolve(root, "..");
+const failures = [];
+const warnings = [];
+
+function ok(message) {
+  console.log(`ok   ${message}`);
+}
+function fail(message) {
+  failures.push(message);
+  console.error(`FAIL ${message}`);
+}
+function warn(message) {
+  warnings.push(message);
+  console.warn(`warn ${message}`);
+}
+
+const requiredRepos = ["platform", "web"];
+const optionalRepos = ["standards", "design", "study", "cv", "apps"];
+for (const repo of requiredRepos) {
+  if (existsSync(path.join(workspace, repo))) ok(`sibling repo ../${repo}`);
+  else fail(`missing sibling repo ../${repo} (clone OliUmbi/${repo} next to infrastructure)`);
+}
+for (const repo of optionalRepos) {
+  if (!existsSync(path.join(workspace, repo))) warn(`optional sibling repo ../${repo} not present`);
+}
+
+for (const rel of ["compose.local.yaml", ".env.local.example"]) {
+  if (existsSync(path.join(root, rel))) ok(`file ${rel}`);
+  else fail(`missing ${rel} in infrastructure`);
+}
+if (existsSync(root) && !existsSync(path.join(root, ".env.local"))) {
+  warn("missing .env.local (copy .env.local.example; compose uses example for this check)");
+}
+
+const platformSpecPath = path.join(workspace, "platform", "openapi", "openapi-v1.json");
+const webSpecPath = path.join(workspace, "web", "packages", "platform-client", "openapi-v1.json");
+if (existsSync(platformSpecPath) && existsSync(webSpecPath)) {
+  try {
+    const platformSpec = JSON.parse(readFileSync(platformSpecPath, "utf8"));
+    const webSpec = JSON.parse(readFileSync(webSpecPath, "utf8"));
+    if (isDeepStrictEqual(platformSpec, webSpec)) {
+      ok("OpenAPI contract mirror matches platform/openapi/openapi-v1.json");
+    } else {
+      fail(
+        "OpenAPI contract mirror drift: copy platform/openapi/openapi-v1.json to web/packages/platform-client/openapi-v1.json and run `pnpm --filter @oliumbi/platform-client generate` in web",
+      );
+    }
+  } catch (error) {
+    fail(`could not parse OpenAPI contract: ${error instanceof Error ? error.message : String(error)}`);
+  }
+} else {
+  fail(`missing OpenAPI contract file(s): ${path.relative(workspace, platformSpecPath)} / ${path.relative(workspace, webSpecPath)}`);
+}
+
+if (existsSync(path.join(workspace, "web", "packages", "platform-client", "src", "schema.d.ts"))) {
+  ok("web generated OpenAPI types are present");
+} else {
+  fail("web/packages/platform-client/src/schema.d.ts is missing");
+}
+
+if (process.argv.includes("--skip-docker")) {
+  warn("skipped docker compose config (--skip-docker)");
+} else {
+  const docker = spawnSync("docker", ["compose", "version"], { encoding: "utf8" });
+  if (docker.error || docker.status !== 0) {
+    warn("docker compose not available; skipped compose config check");
+  } else {
+    const config = spawnSync(
+      "docker",
+      ["compose", "-f", path.join(root, "compose.local.yaml"), "--env-file", path.join(root, ".env.local.example"), "config"],
+      { cwd: root, encoding: "utf8" },
+    );
+    if (config.status === 0) {
+      ok("docker compose config renders (.env.local.example)");
+    } else {
+      fail(`docker compose config failed: ${(config.stderr || config.stdout || "").trim().split("\n").slice(0, 3).join(" | ")}`);
+    }
+  }
+}
+
+if (warnings.length) console.log(`\nWorkspace check finished with ${warnings.length} warning(s), ${failures.length} failure(s).`);
+else if (failures.length === 0) console.log("\nWorkspace check passed.");
+if (failures.length) process.exit(1);

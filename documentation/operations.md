@@ -33,13 +33,17 @@ pairing belong here; only the compose stack exists so far.
 ## Checks
 
 ```powershell
-docker compose -f compose.local.yaml --env-file .env.local.example config
+node scripts/workspace-check.mjs
+docker compose -f compose.local.yaml --env-file .env.local up -d --build
+node scripts/smoke.mjs
 ```
 
-Current CI only validates compose config; it does not build images or boot the
-stack (a fresh platform image build currently fails because
-`platform/Dockerfile` misses `pmd-ruleset.xml`). Add build/boot/smoke/contract/
-E2E checks as workspace work.
+`workspace-check.mjs` checks required sibling repos, OpenAPI mirror parity,
+generated web types presence and `docker compose config` (skips compose config
+with a warning when Docker is unavailable). CI checks out `platform` and `web`
+as siblings and runs it; CI does not yet build images or boot/smoke the stack.
+`infrastructure` is the workspace entry point: bootstrap/checkout tooling,
+browser E2E harness and release pairing are still open work.
 
 ## Production (pending extraction)
 

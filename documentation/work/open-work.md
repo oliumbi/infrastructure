@@ -4,10 +4,10 @@ Workspace, production infrastructure and cutover follow-ups.
 
 ## Workspace basics (decided: infrastructure is the workspace)
 
-- [ ] **Workspace build/smoke CI**: current CI only runs `docker compose config`; a fresh `docker compose build` fails at the platform image (Dockerfile misses `pmd-ruleset.xml`; fix in `platform`). Add image builds plus boot/health smoke and a minimal browser smoke to CI.
-- [ ] **Bootstrap/checkout contract**: document/validate the sibling checkout layout (`../platform`, `../web`, etc.) or add workspace scripts/manifest so a new checkout can bootstrap the stack and run checks from `infrastructure`.
-- [ ] **Cross-repo contract parity**: compare `platform/openapi/openapi-v1.json` with `web/packages/platform-client/openapi-v1.json` (or consume a versioned contract artifact) and run a breaking-change check; currently only local per-repo checks exist.
-- [ ] **Browser E2E harness**: own the cross-repo E2E smoke (login/session cookie, public forms, uploads, degraded mode, static pages) and run it against the local stack in CI.
+- [ ] **Workspace build/smoke CI**: `platform/Dockerfile` now copies `pmd-ruleset.xml` so the image build reaches compilation; CI now runs `workspace-check.mjs` with sibling repos, but still does not build images or boot/smoke the stack. Add image builds, `smoke.mjs` and a minimal browser smoke to CI.
+- [ ] **Bootstrap/checkout contract**: `workspace-check.mjs` reports missing siblings; document/validate the sibling checkout layout or add workspace scripts/manifest so a new checkout can bootstrap the stack and run checks from `infrastructure`.
+- [x] **Cross-repo contract parity** (workspace-check + CI): `scripts/workspace-check.mjs` compares platform/web OpenAPI copies; still add a breaking-change check (e.g. oasdiff) and generated-client freshness when `web` dependencies are available.
+- [ ] **Browser E2E harness**: own the cross-repo E2E smoke (login/session cookie, public forms, uploads, degraded mode, static pages) and run it against the local stack in CI; `scripts/smoke.mjs` currently covers HTTP endpoints only.
 - [ ] **Release pairing/manifest**: pin exact `platform`/`web` image tags and `vMAJOR.MINOR.PATCH` versions per environment with rollback manifest; currently no tags exist.
 - [ ] **Production extraction**: extract Ansible, Quadlet/systemd units, Caddy routes/rate limits/security headers, monitoring/alerts, backups and secrets/vault contract from `apps` (production remains live there).
 - [ ] **Restore drill and migration rollout**: run restore from a pulled production backup on a fresh host; wire deploy workflow to run one-shot `platform --migrate` and gate rollout on success.
