@@ -6,8 +6,9 @@
 
 - `postgres` — PostgreSQL 18 with a persistent volume and health check.
 - `mailpit` — SMTP sink on 1025 and UI on 8025.
-- `platform-migrate` — one-shot Flyway migration (`java -jar app.jar --migrate`) that exits successfully before platform starts.
-- `platform` — Spring Boot API on 8080 (startup Flyway disabled), writing assets to the `media-data` volume, sending mail to Mailpit.
+- `platform-migrate` — one-shot Flyway migration (`java -jar app.jar --migrate` using the migrator/DDL role) that exits successfully before roles/platform.
+- `platform-roles` — one-shot PostgreSQL `psql` role provisioning (`postgres/runtime-role.sql`) granting the runtime DML role schema usage, table/sequence DML and `studio` membership; exits before platform starts.
+- `platform` — Spring Boot API on 8080 (startup Flyway disabled, runtime DML-only role, actuator exposing health only), writing assets to the `media-data` volume, sending mail to Mailpit.
 - `studio` (8000), `jublawoma` (8001), `unclet` (8002), `zelglihof` (8003),
   `oliumbi` (8004) — web containers calling `http://platform:8080`.
 
@@ -26,18 +27,21 @@
 
 - Infrastructure pins exact platform/web image tags per environment.
 - Platform owns schema/migrations; infrastructure triggers the one-shot
-  `--migrate` job with the platform database user before starting platform and
-  gates rollout on its success. No startup migration.
-- Current accepted role model is one platform database user owning/accessing all
-  schemas (runtime + migration) and needing schema/table ownership or superuser
-  for future DDL; this is under review before cutover. Legacy NOLOGIN roles/RLS
-  are not a runtime isolation boundary. Backup, restore and monitoring are
-  explicit database-access exceptions.
+  `--migrate` job with the migrator/DDL role before starting platform and gates
+  rollout on its success. No startup migration.
+- Split DB roles (2026-12-23): migrator/DDL role owns schemas/tables/Flyway
+  history; runtime DML-only role has grants across schemas plus `studio`
+  membership for `studio.notification_recipient`/legacy RLS compatibility and
+  cannot run DDL. Local compose provisions both; production must do the same.
+  Legacy NOLOGIN site roles/RLS stay frozen until schema cleanup retires them.
+  Backup, restore and monitoring are explicit database-access exceptions.
 - Cleanup/retention runs inside platform (enabled by default, including
   expired-session purge); infrastructure only triggers/schedules host cleanup.
 - Caddy terminates TLS, enforces security headers/rate limits and routes host
   names to the appropriate web container; browsers never reach platform directly
   for web pages. Studio enforces TanStack CSRF middleware plus same-origin login
-  route checks and defaults session cookies to Secure/`__Host-`. Rate-limit
-  ownership, client-IP trust and actuator/Prometheus exposure still need a
-  contract (see open work).
+  route checks and defaults session cookies to Secure/`__Host-`. Direction:
+  edge/Caddy/web own browser client-IP limits and platform owns app-level
+  limits for public API/login endpoints with a distinct rate-limit error code;
+  actuator defaults to `health` only and `prometheus` is opt-in only on the
+  private monitoring network. Rate-limit/edge implementation still open.

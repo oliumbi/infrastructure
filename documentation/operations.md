@@ -18,13 +18,15 @@ Endpoints:
 - Oliumbi: <http://localhost:8004>
 - Mailpit UI: <http://localhost:8025>
 
-`platform-migrate` runs once per compose invocation and exits; platform then
-starts with `PLATFORM_FLYWAY_ENABLED=false`. The same `POSTGRES_USER`/
-`POSTGRES_PASSWORD` is the single platform database user for local runtime and
-migration; production uses the same single-user contract and must make that
-user the schema/database owner (or superuser) for future DDL, with `studio`
-membership if not already covered by ownership. This role model is under
-review before cutover (see `work/open-work.md`).
+`platform-migrate` runs once per compose invocation with the migrator/DDL role
+and exits; `platform-roles` then provisions the runtime DML-only role
+(`PLATFORM_DATABASE_USER`) via `postgres/runtime-role.sql`; platform starts with
+`PLATFORM_FLYWAY_ENABLED=false`, the runtime role, and actuator exposing health
+only. Production must provision the same split roles: migrator owns
+schemas/tables/Flyway history and runs `--migrate`; runtime has DML/sequence
+grants plus `studio` membership and no DDL. Backup/monitoring remain explicit
+exceptions. Local volumes created before the split must be recreated once
+(`docker compose ... down -v`) so the migrator user owns the cluster.
 
 `infrastructure` is also the workspace entry point: bootstrap/checkout
 guidance, cross-repo contract parity checks, browser E2E harness and release

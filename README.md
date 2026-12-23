@@ -19,14 +19,18 @@ docker compose -f compose.local.yaml --env-file .env.local up -d --build
 ```
 
 Local services: PostgreSQL (platform database; migrations run by the one-shot
-`platform-migrate` service before platform starts), Mailpit UI at
+`platform-migrate` service using the migrator role, then `platform-roles`
+provisions the runtime DML-only role), Mailpit UI at
 <http://localhost:8025>, platform API at <http://localhost:8080>
 (`/actuator/health`, `/v3/api-docs`, `/docs` in the local dev profile), Studio at
 <http://localhost:8000> and public sites at <http://localhost:8001>–<http://localhost:8004>
 (jublawoma, unclet, zelglihof, oliumbi). Web containers receive only
-`PLATFORM_URL`; no database credentials are passed to web. One platform database
-user (`POSTGRES_USER`) accesses all schemas for runtime and migration; legacy
-per-site roles/RLS remain schema objects, not runtime isolation.
+`PLATFORM_URL`; no database credentials are passed to web. Platform runtime uses
+the DML-only `PLATFORM_DATABASE_USER` role (`studio` membership for the
+notification view/legacy RLS compatibility); `POSTGRES_MIGRATOR_USER` owns
+schemas/tables and runs migrations. Legacy per-site roles/RLS remain schema
+objects until schema cleanup retires them. If you have an existing local
+Postgres volume from before the role split, recreate it once (`down -v`).
 
 For frontend-only work run platform infrastructure in Docker and
 `pnpm dev:<site>` from `../web` with `PLATFORM_URL=http://localhost:8080`.
@@ -68,6 +72,6 @@ both smoke scripts.
 - Workspace orchestration lives here; product code stays in the app repos.
 - App repos own Dockerfiles/build/tests; infrastructure owns runtime config, secrets, deployment and manifest.
 - Platform owns migrations; infrastructure triggers the one-shot `--migrate` command before rollout and gates startup on it.
-- Current accepted role model is one platform database user; it is under review before cutover (see open work). Backup/restore/monitoring remain explicit DB-access exceptions.
+- Database roles are split: migrator/DDL role for `--migrate`, runtime DML-only role (`studio` membership for the notification view/legacy RLS compatibility) provisioned by `platform-roles`; backup/restore/monitoring remain explicit DB-access exceptions. Legacy site roles/RLS are retired in schema cleanup.
 - Cleanup/retention runs inside platform; infrastructure only triggers/schedules and cleans host artifacts.
 - Release tags use `vMAJOR.MINOR.PATCH`.

@@ -2,10 +2,14 @@
 
 - No production deployment or configuration in `apps` was changed; `apps`
   remains the live rollback target.
-- Current accepted role model is one platform database user with access to all
-  schemas for runtime and one-shot migration; it is under review before cutover.
-  Legacy NOLOGIN roles/RLS remain frozen schema objects, not a runtime isolation
-  boundary. Backup/monitoring are explicit deployment exceptions.
+- Split database roles are the accepted model: migrator/DDL role for one-shot
+  migration and runtime DML-only role for the app (local compose implements both
+  via `platform-migrate` + `platform-roles`; production extraction must match).
+  Legacy NOLOGIN roles/RLS remain frozen schema objects until schema cleanup;
+  backup/monitoring are explicit deployment exceptions.
+- Actuator defaults to `health` only; Prometheus is exposed only where explicitly
+  enabled (`MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`) on the
+  private monitoring network.
 - Web Dockerfiles are built from the `web` repo context; no database credentials
   are passed to web containers.
 - Full Ansible/Caddy/monitoring/backup extraction is deferred to the later

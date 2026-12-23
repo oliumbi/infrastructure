@@ -14,11 +14,12 @@ Workspace, production infrastructure and cutover follow-ups.
 
 ## Security and operations review
 
-- [ ] **Edge/security topology contract**: define Caddy routes, headers, body limits and rate limits for browser→web→platform; Caddy's per-client-IP limit must see the browser client (not the web container), Studio `/api/session/login` needs the strict limit, and public API/mobile exposure needs a deliberate decision. Add a distinct rate-limit error contract with `web`/`platform`.
-- [ ] **Actuator/Prometheus exposure**: platform exposes `health,prometheus` unauthenticated by default; restrict `/actuator/**` and metrics to the monitoring network/contract or add auth before production exposure.
-- [ ] **Database role/privilege contract**: re-evaluate the single runtime+migration platform user before cutover with `platform`/`standards` (at minimum separate migrator/DDL and runtime, keep read-only monitoring, decide RLS/site roles); verify ownership/DDL/grants on a production copy.
+- [ ] **Edge/security topology implementation** (direction decided 2026-12-23: edge + platform limits): implement Caddy routes, headers, body limits and rate limits for browser→web→platform; Caddy's per-client-IP limit must see the browser client (not the web container), Studio `/api/session/login` needs the strict limit, trusted client-IP forwarding is defined, and platform owns app-level limits for public API/login endpoints returning a distinct rate-limit error code with web UX. Public API/mobile exposure needs a deliberate decision.
+- [x] **Actuator default**: platform exposes `health` only by default (`/actuator/prometheus` returns 404 unless `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus` is set); keep production Prometheus opt-in on the private monitoring network only.
+- [ ] **Database role/privilege deployment contract** (decision 2026-12-23): local compose implements split migrator/DDL + runtime DML-only roles via `platform-migrate` + `platform-roles` and verified runtime DDL denial/`studio` membership; production extraction must provision the same roles (migrator owns schemas/tables/Flyway, runtime grants + `studio` membership, read-only monitoring/backup exceptions) and verify on a production copy.
 - [ ] **Portfolio scope**: keep `study`/`cv` out of infrastructure deployments (local/personal only) unless a later decision adds hosting; document the exact host/domain map (production sites, Studio, platform API, Mailpit/SMTP, monitoring) when extracted.
-- [ ] **Observability baseline**: define who owns logging/metrics/alert rules for the new topology; add alerts for platform down, worker/queue stuck, failed retention run, backup stale and disk/media usage.
+- [ ] **Observability baseline implementation** (direction decided 2026-12-23): structured request/error logs with request IDs (no secrets/PII), health/metrics restricted to monitoring, alerts for platform down/5xx, worker/queue stuck, backup stale, retained-run failure and disk/media usage; record owners/runbooks.
+- [ ] **Compose-backed verification default** (direction decided 2026-12-23): add a workspace script that boots disposable Postgres/stack and runs full integration/browser checks by default with an explicit fast mode, keeping skipped suites visible.
 
 ## Governance
 

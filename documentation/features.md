@@ -1,7 +1,7 @@
 # Infrastructure features
 
 - `compose.local.yaml` — one-command local stack for PostgreSQL, Mailpit,
-  one-shot migration, platform and all five web sites.
+  one-shot migration, runtime-role provisioning, platform and all five web sites.
 - `.env.local.example` — non-secret local development defaults.
 - `scripts/workspace-check.mjs` — sibling checkout, documentation/licensing
   basics, OpenAPI mirror parity and compose-config check (CI runs it with
@@ -15,7 +15,9 @@
   mirror parity; `.gitattributes` keeps text files LF so container builds match
   Linux formatting checks.
 - Platform health check (`/actuator/health`) gates web container startup;
-  `platform-migrate` completion gates platform startup.
+  `platform-migrate` and `platform-roles` completion gate platform startup.
+- `postgres/runtime-role.sql` — provisions the runtime DML-only role after
+  migration (table/sequence grants + `studio` membership; no DDL/ownership).
 - Workspace owner (decided): bootstrap/checkout guidance, cross-repo
   contract/parity checks, browser E2E harness, release pairing and environment
   manifest; basic compose/check/smoke/browser-smoke are implemented, deeper

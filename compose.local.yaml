@@ -5,14 +5,14 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-platform}
-      POSTGRES_USER: ${POSTGRES_USER:-platform}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-platform_password}
+      POSTGRES_USER: ${POSTGRES_MIGRATOR_USER:-platform_migrator}
+      POSTGRES_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:-platform_migrator_password}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-platform} -d ${POSTGRES_DB:-platform}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_MIGRATOR_USER:-platform_migrator} -d ${POSTGRES_DB:-platform}"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -29,12 +29,41 @@ services:
       dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgresql://postgres:5432/${POSTGRES_DB:-platform}
-      PLATFORM_DATABASE_USER: ${POSTGRES_USER:-platform}
-      PLATFORM_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-platform_password}
+      PLATFORM_MIGRATION_DATABASE_USER: ${POSTGRES_MIGRATOR_USER:-platform_migrator}
+      PLATFORM_MIGRATION_DATABASE_PASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:-platform_migrator_password}
     command: ["--migrate"]
     depends_on:
       postgres:
         condition: service_healthy
+    restart: "no"
+
+  platform-roles:
+    image: postgres:18-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_MIGRATOR_PASSWORD:-platform_migrator_password}
+    volumes:
+      - ./postgres/runtime-role.sql:/runtime-role.sql:ro
+    entrypoint: ["psql"]
+    command:
+      - "-h"
+      - "postgres"
+      - "-U"
+      - "${POSTGRES_MIGRATOR_USER:-platform_migrator}"
+      - "-d"
+      - "${POSTGRES_DB:-platform}"
+      - "-v"
+      - "ON_ERROR_STOP=1"
+      - "-v"
+      - "runtime_user=${PLATFORM_DATABASE_USER:-platform}"
+      - "-v"
+      - "runtime_password=${PLATFORM_DATABASE_PASSWORD:-platform_password}"
+      - "-f"
+      - "/runtime-role.sql"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      platform-migrate:
+        condition: service_completed_successfully
     restart: "no"
 
   platform:
@@ -43,8 +72,8 @@ services:
       dockerfile: Dockerfile
     environment:
       DATABASE_URL: postgresql://postgres:5432/${POSTGRES_DB:-platform}
-      PLATFORM_DATABASE_USER: ${POSTGRES_USER:-platform}
-      PLATFORM_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-platform_password}
+      PLATFORM_DATABASE_USER: ${PLATFORM_DATABASE_USER:-platform}
+      PLATFORM_DATABASE_PASSWORD: ${PLATFORM_DATABASE_PASSWORD:-platform_password}
       PLATFORM_FLYWAY_ENABLED: "false"
       ASSETS_STORAGE_ROOT: /media
       MESSAGING_SMTP_HOST: mailpit
@@ -78,6 +107,8 @@ services:
       postgres:
         condition: service_healthy
       platform-migrate:
+        condition: service_completed_successfully
+      platform-roles:
         condition: service_completed_successfully
       mailpit:
         condition: service_started
