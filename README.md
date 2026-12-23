@@ -1,11 +1,12 @@
 # Infrastructure
 
-Deployment, hosts, Caddy, monitoring, backups, secrets and environment manifests for OliUmbi projects.
+Workspace entry point and operations for OliUmbi projects: local development bootstrap, cross-repo checks, deployment, hosts, Caddy, monitoring, backups, secrets and environment manifests.
 
-**Status:** Local development stack implemented (`compose.local.yaml` for platform, PostgreSQL, Mailpit and all five web sites). Production deployment configuration (Ansible, Caddy, monitoring, backups, environment manifest) still lives in `../apps` pending the infrastructure extraction phase; no production deployment was changed during the local split implementation.
+**Status:** local development stack implemented (`compose.local.yaml` for platform, PostgreSQL, Mailpit and all five web sites). `infrastructure` was chosen as the workspace owner for bootstrap/cross-repo checks/E2E/release pairing; only local compose exists so far. Production deployment configuration (Ansible, Caddy, monitoring, backups, environment manifest) still lives in `../apps` pending the infrastructure extraction phase; no production deployment was changed during the local split implementation.
 
-## What this repo will own
+## What this repo owns
 
+- Workspace entry point: clone/bootstrap guidance, one-command local stack, cross-repo contract/parity checks, browser E2E harness and release pairing (no product code)
 - Hosts, Ansible, Caddy, monitoring, backups, secrets, image pinning, deploy workflows
 - Environment manifest pinning exact platform/web image tags and versions per environment
 - Explicit backup/restore/monitoring/migration access contracts
@@ -30,6 +31,8 @@ per-site roles/RLS remain schema objects, not runtime isolation.
 For frontend-only work run platform infrastructure in Docker and
 `pnpm dev:<site>` from `../web` with `PLATFORM_URL=http://localhost:8080`.
 
+The workspace currently expects sibling checkouts (`../platform`, `../web`, `../standards`, etc.) because compose build contexts and repo docs use relative paths; workspace bootstrap/checks are tracked in [documentation/work/open-work.md](documentation/work/open-work.md).
+
 ## Commands
 
 ```powershell
@@ -41,12 +44,14 @@ docker compose -f compose.local.yaml --env-file .env.local up -d --build
 
 - [documentation/README.md](documentation/README.md) — decisions, design,
   features, operations and assumptions.
+- [LICENSE](LICENSE) — MIT code license.
 - Workspace standards: `../standards`.
 
 ## Rules
 
+- Workspace orchestration lives here; product code stays in the app repos.
 - App repos own Dockerfiles/build/tests; infrastructure owns runtime config, secrets, deployment and manifest.
 - Platform owns migrations; infrastructure triggers the one-shot `--migrate` command before rollout and gates startup on it.
-- One platform database user with access to all schemas is the accepted runtime/migration role model; backup/restore/monitoring remain explicit DB-access exceptions.
+- Current accepted role model is one platform database user; it is under review before cutover (see open work). Backup/restore/monitoring remain explicit DB-access exceptions.
 - Cleanup/retention runs inside platform; infrastructure only triggers/schedules and cleans host artifacts.
 - Release tags use `vMAJOR.MINOR.PATCH`.
