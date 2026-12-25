@@ -139,6 +139,52 @@ async function clickText(browser, text, { scope = "document" } = {}) {
 	if (!clicked) throw new Error(`clickText: no control containing ${JSON.stringify(text)}`);
 }
 
+async function uploadImageInOpenDialog(browser, { imageBase64, alt, fileName }) {
+	await browser.call(
+		({ imageBase64, alt, fileName }) => {
+			const dialog = document.querySelector('[role="dialog"]');
+			const input = dialog.querySelector('input[type="file"]');
+			const bytes = Uint8Array.from(atob(imageBase64), (character) => character.charCodeAt(0));
+			const file = new File([bytes], fileName, { type: "image/png" });
+			const transfer = new DataTransfer();
+			transfer.items.add(file);
+			input.files = transfer.files;
+			input.dispatchEvent(new Event("change", { bubbles: true }));
+			const field = dialog.querySelector('textarea[name="alt"], input[name="alt"]');
+			if (!field) throw new Error("alt field not found");
+			const proto =
+				field instanceof HTMLTextAreaElement
+					? HTMLTextAreaElement.prototype
+					: HTMLInputElement.prototype;
+			Object.getOwnPropertyDescriptor(proto, "value").set.call(field, alt);
+			field.dispatchEvent(new Event("input", { bubbles: true }));
+			field.dispatchEvent(new Event("change", { bubbles: true }));
+		},
+		{ imageBase64, alt, fileName },
+	);
+	await browser.waitFor(
+		`document.querySelector('[role="dialog"]')?.textContent?.includes(${JSON.stringify(fileName)})`,
+		{ timeout: 8_000, label: "upload file preview" },
+	);
+	await clickText(browser, "Bild hochladen", { scope: "document.querySelector('[role=\"dialog\"]')" });
+	await browser.waitFor("!document.querySelector('[role=\"dialog\"]')", {
+		timeout: 30_000,
+		label: "image upload dialog close",
+	});
+}
+
+async function platformSmokeToken() {
+	const response = await fetch("http://localhost:8080/api/v1/auth/sessions", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ name: SMOKE_ACCOUNT.name, password: SMOKE_ACCOUNT.password }),
+	});
+	if (!response.ok) throw new Error(`smoke API login failed: ${response.status}`);
+	const body = await response.json();
+	if (!body.token) throw new Error("smoke API login returned no token");
+	return body.token;
+}
+
 const mailCache = new Map();
 async function mailpitList() {
 	const response = await fetch(`${MAILPIT}/api/v1/messages?limit=100`, {
@@ -370,36 +416,10 @@ try {
 		const imagePath = path.join(workspace, "web", "sites", "jublawoma", "public", "images", "logos", "logo.png");
 		const imageBase64 = readFileSync(imagePath).toString("base64");
 		const alt = `Smoke upload ${marker}`;
-		await browser.call(
-			({ imageBase64, alt }) => {
-				const dialog = document.querySelector('[role="dialog"]');
-				const input = dialog.querySelector('input[type="file"]');
-				const bytes = Uint8Array.from(atob(imageBase64), (character) => character.charCodeAt(0));
-				const file = new File([bytes], "smoke-upload.png", { type: "image/png" });
-				const transfer = new DataTransfer();
-				transfer.items.add(file);
-				input.files = transfer.files;
-				input.dispatchEvent(new Event("change", { bubbles: true }));
-				const field = dialog.querySelector('textarea[name="alt"], input[name="alt"]');
-				if (!field) throw new Error("alt field not found");
-				const proto =
-					field instanceof HTMLTextAreaElement
-						? HTMLTextAreaElement.prototype
-						: HTMLInputElement.prototype;
-				Object.getOwnPropertyDescriptor(proto, "value").set.call(field, alt);
-				field.dispatchEvent(new Event("input", { bubbles: true }));
-				field.dispatchEvent(new Event("change", { bubbles: true }));
-			},
-			{ imageBase64, alt },
-		);
-		await browser.waitFor(
-			"document.querySelector('[role=\"dialog\"]')?.textContent?.includes('smoke-upload.png')",
-			{ timeout: 8_000, label: "upload file preview" },
-		);
-		await clickText(browser, "Bild hochladen", { scope: "document.querySelector('[role=\"dialog\"]')" });
-		await browser.waitFor("!document.querySelector('[role=\"dialog\"]')", {
-			timeout: 20_000,
-			label: "image upload dialog close",
+		await uploadImageInOpenDialog(browser, {
+			imageBase64,
+			alt,
+			fileName: "smoke-upload.png",
 		});
 		await browser.waitFor(
 			`Array.from(document.querySelectorAll('input[name^="alt-"], textarea[name^="alt-"]')).some((field) => field.value === ${JSON.stringify(alt)})`,
@@ -416,6 +436,74 @@ try {
 				label: "uploaded image asset response",
 			},
 		);
+
+		// Uploading from an existing content entry must persist the image to that
+		// entry immediately, without a separate Save click.
+		const apiToken = await platformSmokeToken();
+		const apiHeaders = {
+			"Content-Type": "application/json",
+			Authorization: `Bearer ${apiToken}`,
+		};
+		const today = new Date().toISOString().slice(0, 10);
+		const end = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+		const createdResponse = await fetch("http://localhost:8080/api/v1/studio/jublawoma/events", {
+			method: "POST",
+			headers: apiHeaders,
+			body: JSON.stringify({
+				name: `Smoke entry ${marker}`,
+				description: null,
+				location: "Smoke test",
+				imageId: null,
+				startsOn: today,
+				endsOn: end,
+			}),
+		});
+		if (createdResponse.status !== 201) {
+			throw new Error(`could not create smoke content entry: ${createdResponse.status}`);
+		}
+		const createdEvent = await createdResponse.json();
+		let persistedEvent = null;
+		try {
+			await browser.navigate(
+				`http://localhost:8000/?site=jublawoma&area=site&section=jublawoma.event&mode=detail&record=${createdEvent.id}`,
+				"document.readyState === 'complete' && Array.from(document.querySelectorAll('button')).some((button) => button.textContent?.includes('Neues Bild hochladen'))",
+			);
+			await clickText(browser, "Neues Bild hochladen");
+			await browser.waitFor("Boolean(document.querySelector('[role=\"dialog\"] input[type=\"file\"]'))", {
+				timeout: 8_000,
+				label: "content entry image upload dialog",
+			});
+			await uploadImageInOpenDialog(browser, {
+				imageBase64,
+				alt: `Smoke entry upload ${marker}`,
+				fileName: "smoke-entry.png",
+			});
+			for (let attempt = 0; attempt < 30 && !persistedEvent?.imageId; attempt += 1) {
+				const response = await fetch(
+					`http://localhost:8080/api/v1/studio/jublawoma/events/${createdEvent.id}`,
+					{ headers: { Authorization: `Bearer ${apiToken}` } },
+				);
+				if (response.ok) {
+					const event = await response.json();
+					if (event.imageId) persistedEvent = event;
+				}
+				if (!persistedEvent?.imageId) await browser.sleep(100);
+			}
+			if (!persistedEvent?.imageId) {
+				throw new Error("uploaded image was not attached to the content entry without clicking Save");
+			}
+		} finally {
+			await fetch(
+				`http://localhost:8080/api/v1/studio/jublawoma/events/${createdEvent.id}`,
+				{ method: "DELETE", headers: { Authorization: `Bearer ${apiToken}` } },
+			);
+			if (persistedEvent?.imageId) {
+				await fetch(
+					`http://localhost:8080/api/v1/studio/assets/images/${persistedEvent.imageId}?site=jublawoma`,
+					{ method: "DELETE", headers: { Authorization: `Bearer ${apiToken}` } },
+				);
+			}
+		}
 
 		await browser.evaluate("document.querySelector('button[aria-label=\"Abmelden\"]').click()");
 		await browser.waitFor(

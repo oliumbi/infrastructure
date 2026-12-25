@@ -28,7 +28,8 @@
   Studio invalid-login alert; public newsletter signup -> Mailpit confirmation
   -> confirm page -> welcome mail; public contact and Uncle-T inquiry forms ->
   Mailpit; seeded Studio login/dashboard/session cookie, browser image upload
-  (file input, alt, asset render) and logout/cookie clear; cross-origin browser
+  in the library and from an existing content entry (immediate persistence),
+  and logout/cookie clear; cross-origin browser
   fetch to a TanStack server function and Studio's login route both rejected
   403; CDP network tracking.
 - `scripts/degraded-smoke.mjs` — headless Chrome degraded-mode check run by
