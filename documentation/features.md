@@ -4,9 +4,10 @@
   one-shot migration, runtime-role provisioning, platform and all five web sites.
 - `.env.local.example` — non-secret local development defaults.
 - `scripts/workspace-check.mjs` — sibling checkout, documentation/licensing
-  basics, OpenAPI mirror parity + structural compatibility, design.lock.json
-  version pins for `web`/`study`/`cv` against sibling `design`, and compose-config
-  check (CI runs it with `platform` and `web` checked out as siblings).
+  basics, OpenAPI mirror parity + structural compatibility, consolidated Grafana
+  dashboard validation, design.lock.json version pins for `web`/`study`/`cv`
+  against sibling `design`, and compose-config check (CI runs it with `platform`
+  and `web` checked out as siblings).
 - `scripts/bootstrap.mjs` — sibling report/bootstrap and `.env.local` helper.
 - `scripts/verify.mjs` — full workspace verification (workspace-check, compose
   build/boot, HTTP + browser smoke incl. CSRF checks/invalid login alert, web

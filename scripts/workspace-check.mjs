@@ -138,6 +138,67 @@ for (const repo of ["study", "cv"]) {
   if (existsSync(path.join(workspace, repo, "LICENSE"))) warn(`${repo} has LICENSE but is currently private/all-rights by policy`);
 }
 
+const dashboardPath = path.join(
+  root,
+  "monitoring",
+  "grafana",
+  "provisioning",
+  "dashboards",
+  "oliumbi-overview.json",
+);
+if (!existsSync(dashboardPath)) {
+  fail("missing consolidated Grafana dashboard monitoring/grafana/provisioning/dashboards/oliumbi-overview.json");
+} else {
+  try {
+    const dashboard = JSON.parse(readFileSync(dashboardPath, "utf8"));
+    const ids = new Set();
+    const problems = [];
+    if (dashboard.uid !== "oliumbi-overview") problems.push("uid must be oliumbi-overview");
+    if (dashboard.editable !== false) problems.push("editable must be false");
+    for (const panel of dashboard.panels ?? []) {
+      if (ids.has(panel.id)) problems.push(`duplicate panel id ${panel.id}`);
+      ids.add(panel.id);
+      const grid = panel.gridPos ?? {};
+      if (
+        !Number.isInteger(grid.x) ||
+        !Number.isInteger(grid.y) ||
+        !Number.isInteger(grid.w) ||
+        !Number.isInteger(grid.h) ||
+        grid.x < 0 ||
+        grid.y < 0 ||
+        grid.w < 1 ||
+        grid.h < 1 ||
+        grid.x + grid.w > 24
+      ) {
+        problems.push(`invalid gridPos on ${panel.title ?? panel.id}`);
+      }
+      if (panel.type !== "row") {
+        if (!Array.isArray(panel.targets) || panel.targets.length === 0) {
+          problems.push(`missing targets on ${panel.title ?? panel.id}`);
+        } else if (panel.targets.some((target) => typeof target.expr !== "string" || target.expr.trim() === "")) {
+          problems.push(`empty query on ${panel.title ?? panel.id}`);
+        }
+      }
+    }
+    const expressions = (dashboard.panels ?? [])
+      .flatMap((panel) => panel.targets ?? [])
+      .map((target) => target.expr ?? "")
+      .join("\n");
+    for (const metric of [
+      "platform_retention_last_success_timestamp_seconds",
+      "platform_retention_failures_total",
+      "messaging_messages",
+      "probe_success",
+    ]) {
+      if (!expressions.includes(metric)) problems.push(`missing metric ${metric}`);
+    }
+    if (problems.length) fail(`Grafana dashboard invalid: ${problems.join("; ")}`);
+    else ok(`consolidated Grafana dashboard valid (${dashboard.panels.length} panels)`);
+  } catch (error) {
+    fail(`could not parse Grafana dashboard: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 if (process.argv.includes("--skip-docker")) {
   warn("skipped docker compose config (--skip-docker)");
 } else {

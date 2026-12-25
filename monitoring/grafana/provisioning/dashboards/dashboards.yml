@@ -1,0 +1,15 @@
+# Grafana dashboard provisioning for the consolidated portfolio view.
+# The production extraction mounts this directory at /etc/grafana/provisioning.
+apiVersion: 1
+
+providers:
+  - name: oliumbi
+    orgId: 1
+    folder: OliUmbi
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false

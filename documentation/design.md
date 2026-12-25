@@ -45,3 +45,10 @@
   limits for public API/login endpoints with a distinct rate-limit error code;
   actuator defaults to `health` only and `prometheus` is opt-in only on the
   private monitoring network. Rate-limit/edge implementation still open.
+- Monitoring extraction owns one consolidated Grafana overview
+  (`monitoring/grafana/provisioning/dashboards/oliumbi-overview.json`) covering
+  availability, edge/service traffic, messaging/retention and host/PostgreSQL,
+  with provisioning config validated by `scripts/workspace-check.mjs`.
+  Prometheus/Alertmanager/Grafana units, scrape/alert rules and deployment
+  verification still extract from `apps`; cutover sequencing is in
+  [runbooks/cutover.md](runbooks/cutover.md).

@@ -84,6 +84,9 @@ still render.
 
 - [documentation/README.md](documentation/README.md) — decisions, design,
   features, operations and assumptions.
+- [documentation/runbooks/cutover.md](documentation/runbooks/cutover.md) — high-level cutover plan and rollback line.
+- [documentation/runbooks/restore.md](documentation/runbooks/restore.md) — restore procedure and drill records.
+- [monitoring/README.md](monitoring/README.md) — consolidated Grafana dashboard and provisioning scope.
 - [documentation/runbooks/restore.md](documentation/runbooks/restore.md) —
   restore procedure and 2026-12-23 archive restore drill record.
 - [LICENSE](LICENSE) — MIT code license.
