@@ -50,5 +50,5 @@
   availability, edge/service traffic, messaging/retention and host/PostgreSQL,
   with provisioning config validated by `scripts/workspace-check.mjs`.
   Prometheus/Alertmanager/Grafana units, scrape/alert rules and deployment
-  verification still extract from `apps`; cutover sequencing is in
-  [runbooks/cutover.md](runbooks/cutover.md).
+  verification are extracted with cutover (decided 2026-12-25); cutover
+  sequencing is in [runbooks/cutover.md](runbooks/cutover.md).
