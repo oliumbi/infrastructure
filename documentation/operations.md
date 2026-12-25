@@ -117,7 +117,9 @@ Reference: [ansible/README.md](../ansible/README.md),
   stack smoke + seeded browser smoke passed, including public forms -> live
   Mailpit SMTP worker delivery, Studio image upload in browser, cross-origin
   server-function/login CSRF 403 responses, and degraded mode; release manifest
-  validation/tests passed.
+  validation/tests passed. Main CI (`workspace`, `ops-config`, `stack-smoke`)
+  is green on `platform`, `web` and `infrastructure`; `v0.1.0` publish
+  workflows succeeded and all seven images were anonymously verified in ghcr.
 - 2026-12-23: production-copy test-host V012->V017 migration/role drill and
   production-backup offline drill on a disposable local target passed (see
   [runbooks/restore.md](runbooks/restore.md)). Production stayed online and

@@ -24,8 +24,9 @@
   preserved so restored data and Caddy ACME state carry over.
 - Environment manifests pin immutable `vMAJOR.MINOR.PATCH` image tags for
   platform, the five web sites and Caddy; publishing is done by per-repo release
-  workflows on matching tags. The `v0.1.0` tag must exist in those repos for
-  the current manifests to deploy (preflight/host rehearsal gate).
+  workflows on matching tags. `v0.1.0` was published for platform, web and
+  infrastructure on 2026-12-25 and all seven images are publicly pullable from
+  ghcr; CI on all three repos is green.
 - Passive monitoring is installed by Ansible and runs on the host; the test-host
   overlay stops production-hostname monitoring and routes mail to Mailpit.
 - Local verification is compose-backed by default with an explicit `--fast`

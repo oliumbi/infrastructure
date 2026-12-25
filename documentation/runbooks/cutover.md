@@ -51,8 +51,9 @@ is untouched as the live rollback target.
   `platform`, five `web-*` sites and `infrastructure-caddy` to immutable
   `vMAJOR.MINOR.PATCH` tags; per-repo `publish.yml` workflows publish them
   after CI; `scripts/release.mjs check` validates; Ansible renders images from
-  the manifest and rejects mutable tags. Create/push the `v0.1.0` tags (or the
-  chosen release version) before rehearsal so the pinned images exist in ghcr.
+  the manifest and rejects mutable tags. `v0.1.0` tags were pushed for
+  platform/web/infrastructure on 2026-12-25, publish workflows succeeded and
+  all seven images are publicly pullable from ghcr.
 - Confirm the exact production maintenance window/date (only scheduling detail
   not yet fixed).
 - Move/copy canonical ADRs and the migration plan to stable homes, or record
@@ -190,8 +191,7 @@ rollbacks.
 ## Remaining decisions / execution gates
 
 - Exact production cutover date/window (after the test-server rehearsal passes).
-- Publish the immutable release tags (`v0.1.0` or chosen version) so the
-  manifests' images exist, then run the test-server rehearsal and record
+- Run the test-server rehearsal with published `v0.1.0` images and record
   evidence here.
 - Real-provider SMTP test recipient approval for rehearsal (Mailpit path is
   already verified locally).

@@ -9,11 +9,12 @@ backups, secrets/vault contracts and restore runbooks.
 (Ansible roles/playbooks, `oli-*` podman Quadlet units, Caddy edge, full
 Prometheus/Alertmanager/Grafana stack + consolidated dashboard, backups,
 restore helper, environment manifests and publish workflows). Offline checks,
-config parsers and the compose-backed browser suite (public forms -> Mailpit,
-Studio upload, CSRF rejection, degraded mode) pass locally. The test-server
-rehearsal and same-host production cutover have not been executed yet;
-production remains on `apps` (`2026.12.21.3`, V017) and `apps` is untouched as
-the rollback line.
+config parsers, full compose-backed browser suite (public forms -> Mailpit,
+Studio upload, CSRF rejection, degraded mode) and CI passed; `v0.1.0` images
+are published and publicly pullable from ghcr. The test-server rehearsal with
+real DNS-01/TLS, restored backup and real-provider SMTP, then the same-host
+production cutover, have not been executed yet. Production remains on `apps`
+(`2026.12.21.3`, V017) and `apps` is untouched as the rollback line.
 
 ## What this repo owns
 
