@@ -2,7 +2,7 @@
 # Production/rehearsal secrets template.
 # Copy to vault.yml and fill it:
 #   ansible-vault create group_vars/all/vault.yml
-# Never commit vault.yml. Ansible renders these values into /etc/default/oli-*.
+# Never commit vault.yml. Ansible renders these values into /etc/default/oliumbi-*.
 
 # --- wireguard ---
 vault_wireguard_server_private_key: ""

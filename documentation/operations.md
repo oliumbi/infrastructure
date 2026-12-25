@@ -13,7 +13,7 @@ Endpoints:
 - Platform docs (`/docs`, `/v3/api-docs`): local `dev` profile only
 - Studio: <http://localhost:8000>
 - Jublawoma: <http://localhost:8001>; Uncle-T: 8002; Zelglihof: 8003;
-  Oliumbi: 8004
+  oliumbi: 8004
 - Mailpit UI/API: <http://localhost:8025>
 
 `platform-migrate` runs once per compose invocation with the migrator/DDL role
@@ -71,14 +71,14 @@ Reference: [ansible/README.md](../ansible/README.md),
   `web` and `infrastructure`; `scripts/release.mjs` validates them locally/CI
   and prints the deploy commands (`plan --environment production`).
 - **Ansible:** `site.yml` bootstraps the host (packages, podman, WireGuard,
-  IPv6 disable, journald/podman drop-ins, SSH), deploys the `oli-*` stack,
+  IPv6 disable, journald/podman drop-ins, SSH), deploys the `oliumbi-*` stack,
   timers (dyndns, backup, host housekeeping) and monitoring. `deploy.yml`
   validates the manifest, renders units/environment files from vault, pulls
-  images, starts postgres, runs `oli-migrate` (`--migrate` with migrator
+  images, starts postgres, runs `oliumbi-migrate` (`--migrate` with migrator
   role), provisions runtime/monitoring logins, starts platform then web and
   Caddy, waits for health and records active/previous manifests under
   `/apps/release/`. `rollback.yml` re-applies the previous manifest.
-- **Units/network:** production topology lives in `units/` with the `oli-`
+- **Units/network:** production topology lives in `units/` with the `oliumbi-`
   prefix and container names distinct from legacy `apps-*`; platform/web talk
   over `net-platform`, monitoring joins `net-platform`/`net-monitor`, admin
   UIs bind only to the WireGuard address. State paths stay `/var/lib/apps/*`
@@ -91,9 +91,9 @@ Reference: [ansible/README.md](../ansible/README.md),
   Infomaniak token/ACME email, WireGuard keys, age recipient, ntfy webhook and
   Grafana admin password; see `vault.yml.example`. Secrets never enter units,
   env files or the repo.
-- **Backup/restore:** `oli-backup` timer runs `oli-backup.sh` (pg_dump +
+- **Backup/restore:** `oliumbi-backup` timer runs `oliumbi-backup.sh` (pg_dump +
   globals + media, age-encrypted, rotated, freshness metric in node-exporter
-  textfile collector). `oli-housekeep` only prunes images/containers/journald
+  textfile collector). `oliumbi-housekeep` only prunes images/containers/journald
   and reports its own freshness; database retention runs inside platform.
   Restore follows [runbooks/restore.md](runbooks/restore.md) and
   `ansible/files/restore-globals.sh` handles the globals grantor/self-role
@@ -101,8 +101,8 @@ Reference: [ansible/README.md](../ansible/README.md),
   with `ansible/files/test/` (sslip.io Caddyfile, Mailpit sink, disposable
   vault generator); test smoke-admin playbook is test-only.
 - **Monitoring:** `monitoring/` is installed by the app role; units are
-  `oli-prometheus`, `oli-alertmanager`, `oli-node-exporter`, `oli-blackbox`,
-  `oli-grafana`, `oli-postgres-exporter`. Alerts/rules/runs are documented in
+  `oliumbi-prometheus`, `oliumbi-alertmanager`, `oliumbi-node-exporter`, `oliumbi-blackbox`,
+  `oliumbi-grafana`, `oliumbi-postgres-exporter`. Alerts/rules/runs are documented in
   `monitoring/README.md` and `runbooks/alerts.md`. Platform exposes
   `/actuator/prometheus` only on the internal network via
   `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`.

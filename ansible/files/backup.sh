@@ -7,7 +7,7 @@ set -eu
 #
 # State lives in plain host directories, so this is pg_dump and tar -- no
 # container tooling beyond podman exec for postgres. Config comes from
-# /etc/default/oli-backup (written by ansible).
+# /etc/default/oliumbi-backup (written by ansible).
 #
 # Deliberately excluded: Caddy's ACME state (TD-16). A rebuilt host re-issues
 # certificates through DNS-01 using the Caddyfile and the vault token, so the
@@ -16,7 +16,7 @@ set -eu
 # The archive filename keeps the historical apps-<stamp> prefix so existing
 # pull/retention tooling and drills continue to match it.
 
-[ -f /etc/default/oli-backup ] && . /etc/default/oli-backup
+[ -f /etc/default/oliumbi-backup ] && . /etc/default/oliumbi-backup
 
 : "${BACKUP_DIR:=/var/backups/apps}"
 : "${BACKUP_KEEP:=3}"
@@ -69,10 +69,10 @@ ls -1t "$BACKUP_DIR"/apps-*.age | tail -n +$((BACKUP_KEEP + 1)) | xargs -r rm --
 if [ -n "${TEXTFILE_DIR:-}" ]; then
   mkdir -p "$TEXTFILE_DIR"
   {
-    echo "oli_backup_last_success_timestamp_seconds $(date +%s)"
-    echo "oli_backup_size_bytes $(stat -c %s "$BACKUP_DIR/apps-$STAMP.tar.gz.age")"
-  } > "$TEXTFILE_DIR/oli_backup.prom.tmp"
-  mv -f "$TEXTFILE_DIR/oli_backup.prom.tmp" "$TEXTFILE_DIR/oli_backup.prom"
+    echo "oliumbi_backup_last_success_timestamp_seconds $(date +%s)"
+    echo "oliumbi_backup_size_bytes $(stat -c %s "$BACKUP_DIR/apps-$STAMP.tar.gz.age")"
+  } > "$TEXTFILE_DIR/oliumbi_backup.prom.tmp"
+  mv -f "$TEXTFILE_DIR/oliumbi_backup.prom.tmp" "$TEXTFILE_DIR/oliumbi_backup.prom"
 fi
 
 echo "backup: done apps-$STAMP.tar.gz.age"

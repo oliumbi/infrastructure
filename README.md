@@ -6,7 +6,7 @@ manifests, production Ansible/Quadlet units, Caddy edge config, monitoring,
 backups, secrets/vault contracts and restore runbooks.
 
 **Status:** production operations configuration is extracted into this repo
-(Ansible roles/playbooks, `oli-*` podman Quadlet units, Caddy edge, full
+(Ansible roles/playbooks, `oliumbi-*` podman Quadlet units, Caddy edge, full
 Prometheus/Alertmanager/Grafana stack + consolidated dashboard, backups,
 restore helper, environment manifests and publish workflows). Offline checks,
 config parsers, full compose-backed browser suite (public forms -> Mailpit,
@@ -30,7 +30,7 @@ production cutover, have not been executed yet. Production remains on `apps`
 | --- | --- |
 | `compose.local.yaml`, `.env.local.example` | local dev stack: PostgreSQL 18, Mailpit, one-shot migration/role provisioning, platform and five web sites |
 | `ansible/` | server bootstrap, app deploy/migration gate, backup/housekeep/dyndns roles, test-host overlay and test smoke-admin playbook |
-| `units/` | production topology as systemd Quadlet units (`oli-*`, plus networks/volumes) |
+| `units/` | production topology as systemd Quadlet units (`oliumbi-*`, plus networks/volumes) |
 | `caddy/` | production Caddyfile (routes, DNS-01, security headers, CSP, rate limits, body limits) and custom Caddy image Dockerfile |
 | `monitoring/` | Prometheus scrape/alert rules, Alertmanager, blackbox, Grafana provisioning and consolidated `oliumbi-overview` dashboard |
 | `postgres/runtime-role.sql` | runtime DML-only role provisioning after migrations |
@@ -100,18 +100,18 @@ example `55432`). Full verification cleans up the stack unless `--keep-stack`.
   pin all seven exact image references; mutable tags are rejected by
   `release.mjs`, CI and Ansible.
 - **Deploy/migration gate:** `ansible/playbooks/deploy.yml` validates the
-  manifest, renders the `oli-*` units/env from vault, starts postgres, runs
-  the one-shot `oli-migrate` (`platform --migrate` with the migrator role),
+  manifest, renders the `oliumbi-*` units/env from vault, starts postgres, runs
+  the one-shot `oliumbi-migrate` (`platform --migrate` with the migrator role),
   provisions the runtime DML-only role and monitoring login, starts platform
   before web/Caddy, waits for health, and records
   `/apps/release/{active,previous}.json`. `playbooks/rollback.yml` re-applies
   the previous manifest.
-- **Same-host cutover:** new units/containers use the `oli-` prefix and
+- **Same-host cutover:** new units/containers use the `oliumbi-` prefix and
   distinct container names so the legacy `apps-*` deployment stays intact on
   the production host as the rollback line; state stays under `/var/lib/apps`
   so restored data and Caddy ACME state carry over. See
   [documentation/runbooks/cutover.md](documentation/runbooks/cutover.md).
-- **Backup/restore:** `oli-backup.sh` dumps the `platform-db` database and
+- **Backup/restore:** `oliumbi-backup.sh` dumps the `platform-db` database and
   globals plus media, age-encrypts, rotates and records freshness metrics;
   `ansible/files/restore-globals.sh` encodes the bare-cluster globals grantor
   workaround. See [documentation/runbooks/restore.md](documentation/runbooks/restore.md).

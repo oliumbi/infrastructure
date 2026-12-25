@@ -3,14 +3,14 @@
 # file if a site ever needs one.
 [Unit]
 Description=Jublawoma site
-Wants=oli-platform.service
-After=oli-platform.service
+Wants=oliumbi-platform.service
+After=oliumbi-platform.service
 
 [Container]
 Image={{ images.jublawoma }}
 ContainerName=web-jublawoma
 Network=net-platform.network
-EnvironmentFile=/etc/default/oli-jublawoma
+EnvironmentFile=/etc/default/oliumbi-jublawoma
 Environment=PORT=8001
 Environment=PLATFORM_URL=http://platform:8080
 HealthCmd=wget -q --spider http://127.0.0.1:8001/

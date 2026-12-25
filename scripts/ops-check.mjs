@@ -47,12 +47,12 @@ export function checkOperations() {
     "ansible/files/housekeep.sh",
     "ansible/files/dyndns.sh",
     "ansible/files/restore-globals.sh",
-    "ansible/files/oli-backup.service",
-    "ansible/files/oli-backup.timer",
-    "ansible/files/oli-housekeep.service",
-    "ansible/files/oli-housekeep.timer",
-    "ansible/files/oli-dyndns.service",
-    "ansible/files/oli-dyndns.timer",
+    "ansible/files/oliumbi-backup.service",
+    "ansible/files/oliumbi-backup.timer",
+    "ansible/files/oliumbi-housekeep.service",
+    "ansible/files/oliumbi-housekeep.timer",
+    "ansible/files/oliumbi-dyndns.service",
+    "ansible/files/oliumbi-dyndns.timer",
     "caddy/Caddyfile",
     "caddy/Dockerfile",
     "monitoring/prometheus.yml",
@@ -87,21 +87,21 @@ export function checkOperations() {
     ? readdirSync(unitsDir).filter((file) => /\.(container|network|volume)$/.test(file))
     : [];
   const expectedUnits = [
-    "oli-postgres.container",
-    "oli-migrate.container",
-    "oli-platform.container",
-    "oli-studio.container",
-    "oli-jublawoma.container",
-    "oli-unclet.container",
-    "oli-zelglihof.container",
-    "oli-oliumbi.container",
-    "oli-caddy.container",
-    "oli-prometheus.container",
-    "oli-alertmanager.container",
-    "oli-node-exporter.container",
-    "oli-blackbox.container",
-    "oli-grafana.container",
-    "oli-postgres-exporter.container",
+    "oliumbi-postgres.container",
+    "oliumbi-migrate.container",
+    "oliumbi-platform.container",
+    "oliumbi-studio.container",
+    "oliumbi-jublawoma.container",
+    "oliumbi-unclet.container",
+    "oliumbi-zelglihof.container",
+    "oliumbi-oliumbi.container",
+    "oliumbi-caddy.container",
+    "oliumbi-prometheus.container",
+    "oliumbi-alertmanager.container",
+    "oliumbi-node-exporter.container",
+    "oliumbi-blackbox.container",
+    "oliumbi-grafana.container",
+    "oliumbi-postgres-exporter.container",
     "net-platform.network",
     "net-monitor.network",
     "vol-prometheus.volume",
@@ -139,14 +139,14 @@ export function checkOperations() {
       containerNames.set(container, file);
     }
     if (envFile) {
-      const template = `ansible/roles/app/templates/env-${envFile.replace(/^oli-/, "")}.j2`;
+      const template = `ansible/roles/app/templates/env-${envFile.replace(/^oliumbi-/, "")}.j2`;
       if (!existsSync(path.join(root, template))) {
         fail(`units/${file}: missing environment template ${template}`);
       }
-      if (!appRole.includes(`- ${envFile.replace(/^oli-/, "")}`)) {
-        // The role loop items are the suffix after oli- for application env files.
+      if (!appRole.includes(`- ${envFile.replace(/^oliumbi-/, "")}`)) {
+        // The role loop items are the suffix after oliumbi- for application env files.
         check(
-          appRole.includes(`- ${envFile.replace(/^oli-/, "")}`) || appRole.includes(`- ${envFile}`),
+          appRole.includes(`- ${envFile.replace(/^oliumbi-/, "")}`) || appRole.includes(`- ${envFile}`),
           `units/${file}: environment file not rendered by the app role (${envFile})`,
         );
       }
@@ -154,10 +154,10 @@ export function checkOperations() {
     if (!appRole.includes(`- ${file}`)) fail(`units/${file}: not rendered by the app role`);
   }
   check(
-    containerNames.get("platform-db") === "oli-postgres.container" &&
-      containerNames.get("platform") === "oli-platform.container" &&
-      containerNames.get("web-studio") === "oli-studio.container" &&
-      containerNames.get("edge-caddy") === "oli-caddy.container",
+    containerNames.get("platform-db") === "oliumbi-postgres.container" &&
+      containerNames.get("platform") === "oliumbi-platform.container" &&
+      containerNames.get("web-studio") === "oliumbi-studio.container" &&
+      containerNames.get("edge-caddy") === "oliumbi-caddy.container",
     "unit ContainerName contract drifted (expected platform-db/platform/web-*/edge-caddy)",
   );
 
@@ -209,9 +209,9 @@ export function checkOperations() {
     ["PlatformDown", 'job="platform"'],
     ["RetentionStale", "platform_retention_last_success_timestamp_seconds"],
     ["RetentionFailures", "platform_retention_failures_total"],
-    ["BackupStale", "oli_backup_last_success_timestamp_seconds"],
-    ["HousekeepStale", "oli_housekeep_last_success_timestamp_seconds"],
-    ["UnitFailing", 'name=~"oli-.*\\\\.service"'],
+    ["BackupStale", "oliumbi_backup_last_success_timestamp_seconds"],
+    ["HousekeepStale", "oliumbi_housekeep_last_success_timestamp_seconds"],
+    ["UnitFailing", 'name=~"oliumbi-.*\\\\.service"'],
   ]) {
     const block = alerts.slice(alerts.indexOf(`alert: ${alert}`));
     if (!alerts.includes(`alert: ${alert}`) || !block.slice(0, 900).includes(needle)) {
@@ -227,12 +227,12 @@ export function checkOperations() {
   }
   const backup = read("ansible/files/backup.sh");
   const housekeep = read("ansible/files/housekeep.sh");
-  for (const metric of ["oli_backup_last_success_timestamp_seconds"]) {
+  for (const metric of ["oliumbi_backup_last_success_timestamp_seconds"]) {
     if (!backup.includes(metric)) fail(`backup.sh missing metric ${metric}`);
   }
   if (housekeep.includes("DELETE FROM ")) fail("host housekeep must not delete database rows; platform owns retention");
-  if (!housekeep.includes("oli_housekeep_last_success_timestamp_seconds")) {
-    fail("housekeep.sh missing oli_housekeep_last_success_timestamp_seconds");
+  if (!housekeep.includes("oliumbi_housekeep_last_success_timestamp_seconds")) {
+    fail("housekeep.sh missing oliumbi_housekeep_last_success_timestamp_seconds");
   }
   if (!backup.includes("platform-db")) fail("backup.sh must use the platform-db container");
   if (!backup.includes("globals.sql")) fail("backup.sh must archive globals.sql");

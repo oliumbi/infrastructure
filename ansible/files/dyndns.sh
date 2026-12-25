@@ -7,9 +7,9 @@ set -eu
 #
 # Only existing A records listed in INFOMANIAK_RECORDS are ever touched; the
 # records must be created once in the Infomaniak manager. Config comes from
-# /etc/default/oli-dyndns (written by ansible).
+# /etc/default/oliumbi-dyndns (written by ansible).
 
-[ -f /etc/default/oli-dyndns ] && . /etc/default/oli-dyndns
+[ -f /etc/default/oliumbi-dyndns ] && . /etc/default/oliumbi-dyndns
 
 : "${INFOMANIAK_API_TOKEN:?set INFOMANIAK_API_TOKEN}"
 : "${INFOMANIAK_RECORDS:?set INFOMANIAK_RECORDS (space separated fqdns)}"

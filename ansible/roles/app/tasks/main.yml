@@ -174,15 +174,15 @@
     - net-monitor.network
     - vol-prometheus.volume
     - vol-grafana.volume
-    - oli-postgres.container
-    - oli-migrate.container
-    - oli-platform.container
-    - oli-studio.container
-    - oli-jublawoma.container
-    - oli-unclet.container
-    - oli-zelglihof.container
-    - oli-oliumbi.container
-    - oli-caddy.container
+    - oliumbi-postgres.container
+    - oliumbi-migrate.container
+    - oliumbi-platform.container
+    - oliumbi-studio.container
+    - oliumbi-jublawoma.container
+    - oliumbi-unclet.container
+    - oliumbi-zelglihof.container
+    - oliumbi-oliumbi.container
+    - oliumbi-caddy.container
   notify: restart stack
 
 - name: monitoring unit files
@@ -191,19 +191,19 @@
     dest: "/etc/containers/systemd/{{ item }}"
     mode: "0644"
   loop:
-    - oli-prometheus.container
-    - oli-alertmanager.container
-    - oli-node-exporter.container
-    - oli-blackbox.container
-    - oli-grafana.container
-    - oli-postgres-exporter.container
+    - oliumbi-prometheus.container
+    - oliumbi-alertmanager.container
+    - oliumbi-node-exporter.container
+    - oliumbi-blackbox.container
+    - oliumbi-grafana.container
+    - oliumbi-postgres-exporter.container
   notify: restart monitoring
 
 # One environment file per unit (0600 root) -- secrets never enter the units.
 - name: application environment files
   ansible.builtin.template:
     src: "env-{{ item }}.j2"
-    dest: "/etc/default/oli-{{ item }}"
+    dest: "/etc/default/oliumbi-{{ item }}"
     mode: "0600"
   loop:
     - postgres
@@ -221,7 +221,7 @@
 - name: monitoring environment files
   ansible.builtin.template:
     src: "env-{{ item }}.j2"
-    dest: "/etc/default/oli-{{ item }}"
+    dest: "/etc/default/oliumbi-{{ item }}"
     mode: "0600"
   loop:
     - grafana
@@ -236,7 +236,7 @@
 # Pull what the rendered units reference, so the pinned images in units/ stay
 # the single source of truth.
 - name: images referenced by the units
-  ansible.builtin.shell: sed -n 's/^Image=//p' /etc/containers/systemd/oli-*.container | sort -u
+  ansible.builtin.shell: sed -n 's/^Image=//p' /etc/containers/systemd/oliumbi-*.container | sort -u
   register: stack_images
   changed_when: false
 
@@ -249,7 +249,7 @@
 # and before platform starts.
 - name: database started
   ansible.builtin.systemd:
-    name: oli-postgres.service
+    name: oliumbi-postgres.service
     state: started
 
 - name: wait for postgres healthy
@@ -271,7 +271,7 @@
 # the runtime role must be provisioned against the new schema before startup.
 - name: migrations run with the deployed image
   ansible.builtin.systemd:
-    name: oli-migrate.service
+    name: oliumbi-migrate.service
     state: restarted
 
 # Provision the runtime DML-only role (plus sequences and studio membership)
@@ -351,7 +351,7 @@
 # config changed are restarted, in dependency order).
 - name: platform unit started
   ansible.builtin.systemd:
-    name: "oli-{{ item }}.service"
+    name: "oliumbi-{{ item }}.service"
     state: started
   loop:
     - platform

@@ -3,5 +3,5 @@ Description=OliUmbi dyndns update (Infomaniak A records)
 
 [Service]
 Type=oneshot
-EnvironmentFile=/etc/default/oli-dyndns
-ExecStart=/usr/local/sbin/oli-dyndns.sh
+EnvironmentFile=/etc/default/oliumbi-dyndns
+ExecStart=/usr/local/sbin/oliumbi-dyndns.sh

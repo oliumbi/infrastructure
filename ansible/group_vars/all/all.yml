@@ -12,7 +12,7 @@ environment: production
 # Caddy ACME state carry across the same-host cutover)
 project_dir: /apps
 state_dir: /var/lib/apps
-textfile_dir: /var/lib/oli-exporter-textfile
+textfile_dir: /var/lib/oliumbi-exporter-textfile
 
 # wireguard
 wireguard_subnet: 10.8.0.0/24

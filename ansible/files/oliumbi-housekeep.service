@@ -3,5 +3,5 @@ Description=OliUmbi platform host housekeeping
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/oli-housekeep.sh
+ExecStart=/usr/local/sbin/oliumbi-housekeep.sh
 Nice=10

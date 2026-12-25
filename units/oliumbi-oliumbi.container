@@ -1,14 +1,14 @@
-# Oliumbi site (TanStack Start SSR, :8004). See oli-jublawoma.container.
+# oliumbi site (TanStack Start SSR, :8004). See oliumbi-jublawoma.container.
 [Unit]
-Description=Oliumbi site
-Wants=oli-platform.service
-After=oli-platform.service
+Description=oliumbi site
+Wants=oliumbi-platform.service
+After=oliumbi-platform.service
 
 [Container]
 Image={{ images.oliumbi }}
 ContainerName=web-oliumbi
 Network=net-platform.network
-EnvironmentFile=/etc/default/oli-oliumbi
+EnvironmentFile=/etc/default/oliumbi-oliumbi
 Environment=PORT=8004
 Environment=PLATFORM_URL=http://platform:8080
 HealthCmd=wget -q --spider http://127.0.0.1:8004/

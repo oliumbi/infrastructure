@@ -6,7 +6,7 @@
   gather_facts: false
   tasks:
     - name: units
-      ansible.builtin.command: systemctl list-units oli-* --no-pager
+      ansible.builtin.command: systemctl list-units oliumbi-* --no-pager
       changed_when: false
       register: units
 
@@ -26,7 +26,7 @@
       register: podman_disk
 
     - name: timers
-      ansible.builtin.command: systemctl list-timers oli-* --no-pager
+      ansible.builtin.command: systemctl list-timers oliumbi-* --no-pager
       changed_when: false
       register: timers
 

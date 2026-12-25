@@ -8,11 +8,11 @@ All alerts route through Alertmanager to the ntfy topic configured in
 
 - **SiteProbeFailing / PlatformDown / PostgresNotAnswering / NodeExporterDown /
   ProbeSeriesMissing / ScrapeTargetDown / TlsProbeFailing / CertificateExpiringSoon**
-  Owner: infrastructure operator. Check `systemctl status oli-*`, `podman ps`,
-  `journalctl -u oli-<service>`, then `ansible-playbook playbooks/status.yml`.
-  A failed `oli-*` unit should be restarted via the deploy playbook (rollback
+  Owner: infrastructure operator. Check `systemctl status oliumbi-*`, `podman ps`,
+  `journalctl -u oliumbi-<service>`, then `ansible-playbook playbooks/status.yml`.
+  A failed `oliumbi-*` unit should be restarted via the deploy playbook (rollback
   if the current manifest is the cause). Certificate expiry means Caddy DNS-01
-  renewal is failing: check Infomaniak token/API and `journalctl -u oli-caddy`.
+  renewal is failing: check Infomaniak token/API and `journalctl -u oliumbi-caddy`.
 - **UnitFailing / UnitRestartLoop**: inspect the unit's journal first. Repeated
   restarts usually mean a bad config/env or unapplied migration; roll back the
   previous manifest if the release is implicated.
@@ -24,17 +24,17 @@ All alerts route through Alertmanager to the ntfy topic configured in
   or `/var/lib/apps/media`.
 - **PostgresConnectionsHigh / DbPoolSaturated**: check traffic/long-running
   queries; platform pool max is 5 per instance.
-- **HousekeepStale**: verify `oli-housekeep.timer` and manual
+- **HousekeepStale**: verify `oliumbi-housekeep.timer` and manual
   `playbooks/housekeep.yml`; it only prunes host artifacts and journald.
 
 ## Backup and retention
 
 - **BackupStale**: run `ansible-playbook playbooks/backup.yml`, check
-  `/etc/default/oli-backup`, age recipient and `/var/backups/apps` permissions;
-  `journalctl -u oli-backup.service`.
+  `/etc/default/oliumbi-backup`, age recipient and `/var/backups/apps` permissions;
+  `journalctl -u oliumbi-backup.service`.
 - **RetentionStale / RetentionFailures**: platform runs DB retention on its
   scheduler and reports `platform_retention_*`; check
-  `journalctl -u oli-platform` and `platform.retention.enabled`.
+  `journalctl -u oliumbi-platform` and `platform.retention.enabled`.
 
 ## Application and messaging
 

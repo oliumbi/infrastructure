@@ -1,8 +1,8 @@
 # Monitoring
 
-Production monitoring runs as podman Quadlet units (`../units/oli-prometheus`,
-`oli-alertmanager`, `oli-node-exporter`, `oli-blackbox`, `oli-grafana`,
-`oli-postgres-exporter`) and is installed by the ansible `app` role from this
+Production monitoring runs as podman Quadlet units (`../units/oliumbi-prometheus`,
+`oliumbi-alertmanager`, `oliumbi-node-exporter`, `oliumbi-blackbox`, `oliumbi-grafana`,
+`oliumbi-postgres-exporter`) and is installed by the ansible `app` role from this
 directory.
 
 ## Files

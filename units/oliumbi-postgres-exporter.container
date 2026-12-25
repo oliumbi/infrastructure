@@ -3,8 +3,8 @@
 # counters to Prometheus on the private monitoring network.
 [Unit]
 Description=PostgreSQL exporter (platform)
-Wants=oli-postgres.service
-After=oli-postgres.service
+Wants=oliumbi-postgres.service
+After=oliumbi-postgres.service
 
 [Container]
 Image=quay.io/prometheuscommunity/postgres-exporter:v0.20.1@sha256:ac5ec343104fae0e2d84a27bb8d69b38430a11910c5382cad85d478d2bab713e
@@ -12,7 +12,7 @@ ContainerName=mon-postgres-exporter
 # net-platform reaches postgres; net-monitor is where Prometheus scrapes it.
 Network=net-platform.network
 Network=net-monitor.network
-EnvironmentFile=/etc/default/oli-postgres-exporter
+EnvironmentFile=/etc/default/oliumbi-postgres-exporter
 DropCapability=ALL
 NoNewPrivileges=true
 Pull=missing

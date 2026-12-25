@@ -40,7 +40,7 @@
 
     - name: mount the test Caddyfile over the baked one
       ansible.builtin.lineinfile:
-        path: /etc/containers/systemd/oli-caddy.container
+        path: /etc/containers/systemd/oliumbi-caddy.container
         insertafter: '^Network=net-platform.network$'
         line: "Volume=/apps/test/Caddyfile:/etc/caddy/Caddyfile:ro"
         state: present
@@ -49,7 +49,7 @@
     # Studio only need PLATFORM_URL (already internal).
     - name: point platform links at the test host
       ansible.builtin.lineinfile:
-        path: /etc/default/oli-platform
+        path: /etc/default/oliumbi-platform
         regexp: "^ZELGLIHOF_PUBLIC_URL=.*$"
         line: "ZELGLIHOF_PUBLIC_URL={{ test_urls.zelglihof }}"
 
@@ -57,7 +57,7 @@
     # true for both mailboxes, so override them for the disposable run.
     - name: point platform messaging at Mailpit
       ansible.builtin.lineinfile:
-        path: /etc/default/oli-platform
+        path: /etc/default/oliumbi-platform
         regexp: "^MESSAGING_{{ item.prefix }}SMTP_{{ item.key }}=.*$"
         line: "MESSAGING_{{ item.prefix }}SMTP_{{ item.key }}={{ item.value }}"
       loop:
@@ -97,13 +97,13 @@
         name: "{{ item }}.service"
         state: restarted
       loop:
-        - oli-platform
-        - oli-studio
-        - oli-jublawoma
-        - oli-unclet
-        - oli-zelglihof
-        - oli-oliumbi
-        - oli-caddy
+        - oliumbi-platform
+        - oliumbi-studio
+        - oliumbi-jublawoma
+        - oliumbi-unclet
+        - oliumbi-zelglihof
+        - oliumbi-oliumbi
+        - oliumbi-caddy
 
     # The production probes use the real hostnames/SNI; on this host Caddy only
     # serves the sslip.io names, so those alerts would be expected noise.
@@ -112,23 +112,23 @@
         name: "{{ item }}.service"
         state: stopped
       loop:
-        - oli-prometheus
-        - oli-alertmanager
-        - oli-node-exporter
-        - oli-blackbox
-        - oli-grafana
-        - oli-postgres-exporter
+        - oliumbi-prometheus
+        - oliumbi-alertmanager
+        - oliumbi-node-exporter
+        - oliumbi-blackbox
+        - oliumbi-grafana
+        - oliumbi-postgres-exporter
       when: not (test_monitoring_enabled | bool)
 
     - name: clear stopped monitoring failures
       ansible.builtin.command: "systemctl reset-failed {{ item }}.service"
       loop:
-        - oli-prometheus
-        - oli-alertmanager
-        - oli-node-exporter
-        - oli-blackbox
-        - oli-grafana
-        - oli-postgres-exporter
+        - oliumbi-prometheus
+        - oliumbi-alertmanager
+        - oliumbi-node-exporter
+        - oliumbi-blackbox
+        - oliumbi-grafana
+        - oliumbi-postgres-exporter
       changed_when: false
       when: not (test_monitoring_enabled | bool)
 
@@ -138,6 +138,6 @@
           - "Jublawoma: {{ test_urls.jublawoma }}"
           - "Uncle-T:   {{ test_urls.unclet }}"
           - "Zelglihof: {{ test_urls.zelglihof }}"
-          - "Oliumbi:   {{ test_urls.oliumbi }}"
+          - "oliumbi:   {{ test_urls.oliumbi }}"
           - "Studio:    {{ test_urls.studio }}"
           - "Mailbox:   ssh -L 8025:127.0.0.1:8025 deploy@86.119.66.183"

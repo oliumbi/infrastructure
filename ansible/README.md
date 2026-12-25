@@ -26,9 +26,9 @@ these playbooks, run from the workstation over WireGuard. Context:
   `backup`, `housekeep`.
 - **Playbooks are actions**: `site` (everything), `deploy`, `rollback`,
   `backup`, `housekeep`, `status`, `logs`, and the test-only `test-host`.
-- **Server-side naming is `oli-<concern>`**: scripts in
-  `/usr/local/sbin/oli-<concern>.sh`, units `oli-<concern>.service/.timer`,
-  config `/etc/default/oli-<concern>`. Legacy `apps-*` units stay untouched on
+- **Server-side naming is `oliumbi-<concern>`**: scripts in
+  `/usr/local/sbin/oliumbi-<concern>.sh`, units `oliumbi-<concern>.service/.timer`,
+  config `/etc/default/oliumbi-<concern>`. Legacy `apps-*` units stay untouched on
   the production host as the rollback line until cutover acceptance.
 - **Recurring work runs as systemd timers on the server**, never scheduled
   from the workstation. Ansible installs and triggers; it does not cron.
@@ -50,7 +50,7 @@ ansible-playbook playbooks/housekeep.yml                          # host houseke
 ```
 
 `deploy.yml` validates the manifest, pulls pinned images, starts postgres,
-runs `oli-migrate` (platform `--migrate` with the migrator/DDL role), gates
+runs `oliumbi-migrate` (platform `--migrate` with the migrator/DDL role), gates
 rollout on success, provisions the runtime DML-only role
 (`../postgres/runtime-role.sql`) and monitoring login, starts platform, then
 web/Caddy/monitoring, waits for health and records the active manifest and

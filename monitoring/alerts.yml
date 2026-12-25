@@ -79,7 +79,7 @@ groups:
       # the systemd collector is the container-agnostic replacement for the
       # retired cAdvisor restart rule
       - alert: UnitFailing
-        expr: node_systemd_unit_state{state="failed", name=~"oli-.*\\.service"} == 1
+        expr: node_systemd_unit_state{state="failed", name=~"oliumbi-.*\\.service"} == 1
         for: 2m
         labels:
           severity: warning
@@ -88,7 +88,7 @@ groups:
           runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
 
       - alert: UnitRestartLoop
-        expr: changes(node_systemd_unit_start_time_seconds{name=~"oli-.*\\.service"}[1h]) > 2
+        expr: changes(node_systemd_unit_start_time_seconds{name=~"oliumbi-.*\\.service"}[1h]) > 2
         for: 1m
         labels:
           severity: warning
@@ -110,7 +110,7 @@ groups:
       - alert: BackupStale
         # absent() covers a fresh host (or a backup that never succeeded), where
         # there is no timestamp series to compare at all (RV-02).
-        expr: absent(oli_backup_last_success_timestamp_seconds) or time() - oli_backup_last_success_timestamp_seconds > 36 * 3600
+        expr: absent(oliumbi_backup_last_success_timestamp_seconds) or time() - oliumbi_backup_last_success_timestamp_seconds > 36 * 3600
         for: 5m
         labels:
           severity: critical
@@ -121,7 +121,7 @@ groups:
       - alert: HousekeepStale
         # Weekly host-cleanup timer: 8 days leaves room for one skipped run
         # before alarming. Application retention is tracked separately below.
-        expr: absent(oli_housekeep_last_success_timestamp_seconds) or time() - oli_housekeep_last_success_timestamp_seconds > 8 * 24 * 3600
+        expr: absent(oliumbi_housekeep_last_success_timestamp_seconds) or time() - oliumbi_housekeep_last_success_timestamp_seconds > 8 * 24 * 3600
         for: 1h
         labels:
           severity: warning

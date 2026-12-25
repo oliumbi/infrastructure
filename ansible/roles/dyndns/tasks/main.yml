@@ -5,7 +5,7 @@
 - name: dyndns script
   ansible.builtin.copy:
     src: "{{ repo_root }}/ansible/files/dyndns.sh"
-    dest: /usr/local/sbin/oli-dyndns.sh
+    dest: /usr/local/sbin/oliumbi-dyndns.sh
     mode: "0750"
 
 - name: dyndns units
@@ -14,12 +14,12 @@
     dest: "/etc/systemd/system/{{ item }}"
     mode: "0644"
   loop:
-    - oli-dyndns.service
-    - oli-dyndns.timer
+    - oliumbi-dyndns.service
+    - oliumbi-dyndns.timer
 
 - name: dyndns environment
   ansible.builtin.copy:
-    dest: /etc/default/oli-dyndns
+    dest: /etc/default/oliumbi-dyndns
     mode: "0640"
     content: |
       INFOMANIAK_API_TOKEN="{{ vault_infomaniak_api_token }}"
@@ -28,7 +28,7 @@
 
 - name: dyndns timer
   ansible.builtin.systemd:
-    name: oli-dyndns.timer
+    name: oliumbi-dyndns.timer
     enabled: "{{ dyndns_enabled | bool }}"
     state: "{{ 'started' if dyndns_enabled | bool else 'stopped' }}"
     daemon_reload: true

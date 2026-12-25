@@ -44,7 +44,7 @@
   recording and rollback playbook; backup, host housekeeping and dyndns timers;
   test-host overlay (sslip.io Caddyfile, Mailpit sink, disposable vault
   generator) and `restore-globals.sh` bare-cluster helper.
-- `units/` — 19 production Quadlet files (`oli-*` containers, networks,
+- `units/` — 19 production Quadlet files (`oliumbi-*` containers, networks,
   volumes) with distinct container names/naming from legacy `apps-*`.
 - `caddy/Caddyfile` + `caddy/Dockerfile` — production routing for all sites,
   DNS-01 via Infomaniak, security headers/CSP, per-client IP rate limits,

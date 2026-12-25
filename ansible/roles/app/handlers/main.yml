@@ -1,12 +1,12 @@
 ---
 # Ordered restart in dependency order: postgres -> migrations -> platform ->
-# web -> edge. The platform unit Requires oli-migrate and web units Wants
+# web -> edge. The platform unit Requires oliumbi-migrate and web units Wants
 # platform; restarting in this order keeps that dependency graph harmless.
 # Only fires when the rendered units or environment files change; deploying
 # the same manifest again restarts nothing.
 - name: restart stack
   ansible.builtin.systemd:
-    name: "oli-{{ item }}.service"
+    name: "oliumbi-{{ item }}.service"
     state: restarted
   loop:
     - postgres
@@ -21,7 +21,7 @@
 
 - name: restart monitoring
   ansible.builtin.systemd:
-    name: "oli-{{ item }}.service"
+    name: "oliumbi-{{ item }}.service"
     state: restarted
   loop:
     - prometheus

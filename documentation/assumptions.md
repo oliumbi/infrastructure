@@ -6,7 +6,7 @@
   migration and runtime DML-only role for the app (local compose implements both
   via `platform-migrate` + `platform-roles`; production Ansible provisions the
   runtime role from `postgres/runtime-role.sql` and the monitoring login after
-  `oli-migrate`). Legacy NOLOGIN roles/RLS remain frozen schema objects until
+  `oliumbi-migrate`). Legacy NOLOGIN roles/RLS remain frozen schema objects until
   schema cleanup; backup/monitoring are explicit deployment exceptions.
 - Actuator defaults to `health` only; production enables
   `prometheus` only via `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`
@@ -18,7 +18,7 @@
 - Web Dockerfiles are built from the `web` repo context; no database or SMTP
   credentials are passed to web containers.
 - Production operations now live in this repo (`ansible/`, `units/`, `caddy/`,
-  `monitoring/`, `environments/`, `postgres/`) and use the `oli-` unit/container
+  `monitoring/`, `environments/`, `postgres/`) and use the `oliumbi-` unit/container
   prefix so legacy `apps-*` deployment artifacts stay intact on the same
   production host during cutover/rollback. State paths `/var/lib/apps/*` are
   preserved so restored data and Caddy ACME state carry over.

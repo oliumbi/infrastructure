@@ -4,14 +4,14 @@
 # degraded mode can render.
 [Unit]
 Description=Studio web
-Wants=oli-platform.service
-After=oli-platform.service
+Wants=oliumbi-platform.service
+After=oliumbi-platform.service
 
 [Container]
 Image={{ images.studio }}
 ContainerName=web-studio
 Network=net-platform.network
-EnvironmentFile=/etc/default/oli-studio
+EnvironmentFile=/etc/default/oliumbi-studio
 Environment=PORT=8000
 Environment=STUDIO_SECURE_COOKIES=true
 Environment=PLATFORM_URL=http://platform:8080

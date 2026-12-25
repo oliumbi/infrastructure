@@ -41,7 +41,7 @@
   Ansible provisions both from vault; backup/restore/monitoring are explicit
   DB-access exceptions. Legacy NOLOGIN site roles/RLS stay frozen until schema
   cleanup retires them.
-- New production units/containers use the `oli-` prefix and distinct names so
+- New production units/containers use the `oliumbi-` prefix and distinct names so
   legacy `apps-*` units/containers remain untouched on the same production host
   as the rollback line through cutover; state stays under `/var/lib/apps` so
   restored data and Caddy ACME state carry across.

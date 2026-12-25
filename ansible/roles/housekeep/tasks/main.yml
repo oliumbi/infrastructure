@@ -2,7 +2,7 @@
 - name: housekeep script
   ansible.builtin.copy:
     src: "{{ repo_root }}/ansible/files/housekeep.sh"
-    dest: /usr/local/sbin/oli-housekeep.sh
+    dest: /usr/local/sbin/oliumbi-housekeep.sh
     mode: "0750"
 
 - name: housekeep units
@@ -11,19 +11,19 @@
     dest: "/etc/systemd/system/{{ item }}"
     mode: "0644"
   loop:
-    - oli-housekeep.service
-    - oli-housekeep.timer
+    - oliumbi-housekeep.service
+    - oliumbi-housekeep.timer
 
 - name: housekeep environment
   ansible.builtin.copy:
-    dest: /etc/default/oli-housekeep
+    dest: /etc/default/oliumbi-housekeep
     mode: "0640"
     content: |
       TEXTFILE_DIR={{ textfile_dir }}
 
 - name: housekeep timer
   ansible.builtin.systemd:
-    name: oli-housekeep.timer
+    name: oliumbi-housekeep.timer
     enabled: true
     state: started
     daemon_reload: true

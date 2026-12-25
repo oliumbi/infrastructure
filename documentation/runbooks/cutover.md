@@ -11,7 +11,7 @@ is untouched as the live rollback target.
   rehearsed end-to-end on the **test server** first.
 - The cutover is a replacement deployment, not an in-place rewrite of `apps`.
   On the production host, keep the old `apps` units/configuration, database
-  backup, media and rollback notes untouched until acceptance. New `oli-*`
+  backup, media and rollback notes untouched until acceptance. New `oliumbi-*`
   units/containers use distinct names and preserve `/var/lib/apps/{postgres,
   media,caddy-data,caddy-config}` so data and ACME state carry across without
   colliding with the legacy stack.
@@ -39,7 +39,7 @@ is untouched as the live rollback target.
 - Schema redesign/consolidation: starts after the same stabilization window,
   beginning with inventory on a restored copy before choosing scope.
 - Monitoring: extract the full Prometheus/Alertmanager/Grafana stack and rules
-  with cutover — done in `infrastructure/monitoring` + `units/oli-*`.
+  with cutover — done in `infrastructure/monitoring` + `units/oliumbi-*`.
 - Design tokens: leave the in-progress `design` v0.23.0 working tree untouched
   for now; resolve consumer pins once that design work lands. Existing
   `v0.19.0` remains the pinned baseline.
@@ -65,16 +65,16 @@ Exit: owner-approved window, release tags published and image tags verified.
 
 Extracted without changing the live deployment:
 
-- Ansible roles/playbooks (`infrastructure/ansible/`), `oli-*` Quadlet units
+- Ansible roles/playbooks (`infrastructure/ansible/`), `oliumbi-*` Quadlet units
   (`infrastructure/units/`), ports/network topology, vault contract.
 - Caddy routes, TLS/DNS-01, security headers/CSP, body limits and edge rate
   limits (`infrastructure/caddy/`).
 - Prometheus/Alertmanager/Grafana provisioning and units, consolidated
   `oliumbi-overview` dashboard, alert rules with runbook links
-  (`infrastructure/monitoring/`, `units/oli-*`, `runbooks/alerts.md`).
+  (`infrastructure/monitoring/`, `units/oliumbi-*`, `runbooks/alerts.md`).
 - Backup/housekeep/dyndns scripts/timers, restore globals helper encoding the
   bare-cluster grantor workaround, and environment manifests.
-- Split database contract: `oli-migrate` one-shot with migrator/DDL role,
+- Split database contract: `oliumbi-migrate` one-shot with migrator/DDL role,
   runtime DML-only role provisioned from `postgres/runtime-role.sql`, monitoring
   login, read-only exporter.
 
@@ -104,12 +104,12 @@ host:
    migrator; `pg_restore`; restore media to `/var/lib/apps/media` preserving
    100:100 and verify counts/hashes against the source snapshot.
 4. Run `playbooks/deploy.yml -e environment=test` (or `site.yml`): the app role
-   runs `oli-migrate` (`platform --migrate` with the migrator role) before
+   runs `oliumbi-migrate` (`platform --migrate` with the migrator role) before
    platform starts (expect no-op at V017 for the current backup), provisions
    the runtime DML-only role and monitoring login, starts platform/web/Caddy,
    waits for health and records active/previous manifests; verify migration
    failed start would block rollout.
-5. Start monitoring (`oli-prometheus` ... `oli-grafana`) and verify scrapes,
+5. Start monitoring (`oliumbi-prometheus` ... `oliumbi-grafana`) and verify scrapes,
    alert evaluation, consolidated dashboard and runbook links (test names may
    require adjusting probe targets via test overlay; production probes run on
    the production host).
@@ -145,9 +145,9 @@ maintenance/write-freeze window:
    (or `deploy.yml` if base/host setup is already done). Ensure old `apps-*`
    units are stopped during the write freeze so old/new ports 80/443 and
    `/var/lib/apps` state do not conflict, but do not delete old units/configs.
-   The app role pulls pinned images, runs `oli-migrate` with the migrator role
+   The app role pulls pinned images, runs `oliumbi-migrate` with the migrator role
    (expect no-op at V017), provisions the runtime/monitoring logins, starts
-   `platform` then `web-*` and `oli-caddy`, and records active/previous
+   `platform` then `web-*` and `oliumbi-caddy`, and records active/previous
    manifests. Do not carry data into a different host.
 4. Run the production cutover checklist:
    - all public sites and Studio load through Caddy/TLS (DNS-01 wildcard);
@@ -185,7 +185,7 @@ failed cutover check is a stop/rollback event, not a reason to repair
 production in place. New schema changes cannot be applied before cutover; after
 cutover, rollback relies on the pre-cutover backup and compatible additive
 migrations as defined in `schema-evolution.md`. `playbooks/rollback.yml`
-re-applies the previous `oli-*` release manifest for post-cutover release
+re-applies the previous `oliumbi-*` release manifest for post-cutover release
 rollbacks.
 
 ## Remaining decisions / execution gates

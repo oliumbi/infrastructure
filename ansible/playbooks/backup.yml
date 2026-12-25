@@ -5,5 +5,5 @@
   gather_facts: false
   tasks:
     - name: run backup
-      ansible.builtin.command: /usr/local/sbin/oli-backup.sh
+      ansible.builtin.command: /usr/local/sbin/oliumbi-backup.sh
       changed_when: true

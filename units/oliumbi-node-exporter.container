@@ -15,7 +15,7 @@ Exec=--path.procfs=/host/proc --path.sysfs=/host/sys --path.rootfs=/rootfs --col
 Volume=/proc:/host/proc:ro
 Volume=/sys:/host/sys:ro
 Volume=/:/rootfs:ro
-Volume=/var/lib/oli-exporter-textfile:/textfile:ro
+Volume=/var/lib/oliumbi-exporter-textfile:/textfile:ro
 # Host systemd access for --collector.systemd (dbus + private socket path).
 Volume=/run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro
 Volume=/run/systemd:/run/systemd:ro

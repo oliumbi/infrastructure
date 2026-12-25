@@ -42,7 +42,7 @@ reconciling a drill.
    `platform-db` container is initialised with the migrator superuser from
    vault (`POSTGRES_USER=apps_migrator` production; test host uses its own
    disposable values). Stop the stack's platform/web units (or only run
-   `oli-postgres`), then run the helper on the target host:
+   `oliumbi-postgres`), then run the helper on the target host:
 
    ```sh
    ./ansible/files/restore-globals.sh extract/globals.sql apps_migrator platform-db
@@ -77,7 +77,7 @@ reconciling a drill.
    media sample must hash identically.
 
 4. **Migrate and provision split roles.** Run the extracted deploy/role path:
-   `deploy.yml` restarts `oli-migrate` (the pinned platform image with
+   `deploy.yml` restarts `oliumbi-migrate` (the pinned platform image with
    `--migrate` using the migrator/DDL role) and fails rollout if migration
    fails; for the restored baseline this is a no-op at V017. It then provisions
    the runtime DML-only role from `postgres/runtime-role.sql` and the
@@ -130,7 +130,7 @@ reconciling a drill.
   endpoints returned 200 with restored content, image GET matched restored
   `lg.jpg` hash, analytics POST 204 added a row; Studio session
   create/validate/list accounts/audit/logout/browser login/dashboard/cookie
-  passed; Jublawoma home/story, Zelglihof home/article, Unclet home and Oliumbi
+  passed; Jublawoma home/story, Zelglihof home/article, Unclet home and oliumbi
   home rendered in headless Chrome without uncaught errors.
 - **Deviations:** bare-cluster `globals.sql` grantor failure above; test-host
   bootstrap credential sheet mismatch; disposable identity/local target

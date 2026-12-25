@@ -4,14 +4,14 @@
 # 100:100 -- the platform image pins its app user to uid 100.
 [Unit]
 Description=Platform service
-Requires=oli-migrate.service
-After=oli-migrate.service
+Requires=oliumbi-migrate.service
+After=oliumbi-migrate.service
 
 [Container]
 Image={{ images.platform }}
 ContainerName=platform
 Network=net-platform.network
-EnvironmentFile=/etc/default/oli-platform
+EnvironmentFile=/etc/default/oliumbi-platform
 Environment=ASSETS_STORAGE_ROOT=/media
 Volume=/var/lib/apps/media:/media
 HealthCmd=wget -q --spider http://127.0.0.1:8080/actuator/health

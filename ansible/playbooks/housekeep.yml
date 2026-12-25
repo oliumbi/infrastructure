@@ -6,5 +6,5 @@
   gather_facts: false
   tasks:
     - name: run housekeeping
-      ansible.builtin.command: /usr/local/sbin/oli-housekeep.sh
+      ansible.builtin.command: /usr/local/sbin/oliumbi-housekeep.sh
       changed_when: true
