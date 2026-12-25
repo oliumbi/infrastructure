@@ -1,0 +1,31 @@
+# Jublawoma site (TanStack Start SSR, :8001). Web never holds database
+# credentials; PLATFORM_URL is static wiring, local secrets live in the env
+# file if a site ever needs one.
+[Unit]
+Description=Jublawoma site
+Wants=oli-platform.service
+After=oli-platform.service
+
+[Container]
+Image={{ images.jublawoma }}
+ContainerName=web-jublawoma
+Network=net-platform.network
+EnvironmentFile=/etc/default/oli-jublawoma
+Environment=PORT=8001
+Environment=PLATFORM_URL=http://platform:8080
+HealthCmd=wget -q --spider http://127.0.0.1:8001/
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=10
+HealthStartPeriod=30s
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

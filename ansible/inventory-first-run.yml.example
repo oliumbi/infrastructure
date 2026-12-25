@@ -1,0 +1,17 @@
+# First-run inventory, used until the target host's WireGuard tunnel is up.
+# Copy to inventory-first-run.yml (gitignored) and replace the LAN address and
+# user with the values from the fresh Debian install:
+#
+#   copy inventory-first-run.yml.example inventory-first-run.yml
+#   ansible-playbook -i inventory-first-run.yml playbooks/site.yml \
+#     -e environment=test
+#
+# Once the server role has configured WireGuard, switch to inventory-test.yml
+# (rehearsal host) or inventory.yml (production host).
+all:
+  hosts:
+    server:
+      ansible_host: 192.168.1.50
+      ansible_user: deploy
+  vars:
+    ansible_python_interpreter: /usr/bin/python3

@@ -1,0 +1,7 @@
+# rendered by ansible from group_vars/vault.yml -- do not edit on the server.
+# The exporter reads the statistics views as the read-only `monitoring` role.
+# DATA_SOURCE_URI is the target setting released exporters support (verified
+# through v0.20.1); upstream's --datasource.uri replacement is unreleased.
+DATA_SOURCE_URI=platform-db:5432/{{ vault_postgres_db }}?sslmode=disable
+DATA_SOURCE_USER=monitoring
+DATA_SOURCE_PASS={{ vault_monitoring_database_password }}

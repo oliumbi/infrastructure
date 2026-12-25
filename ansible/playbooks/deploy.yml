@@ -1,0 +1,14 @@
+---
+# Deploy or rollback a pinned environment manifest:
+#   ansible-playbook playbooks/deploy.yml [-e environment=production]
+#   ansible-playbook playbooks/deploy.yml -e release_file=/path/to/manifest.json
+#
+# The app role runs migrations with the migrator role before starting
+# platform, provisions the runtime DML-only role, starts web after platform,
+# waits for health and records active/previous manifests on the host.
+- name: deploy
+  hosts: server
+  vars_files:
+    - "{{ release_file | default(playbook_dir ~ '/../environments/' ~ (environment | default('production')) ~ '.json') }}"
+  roles:
+    - app

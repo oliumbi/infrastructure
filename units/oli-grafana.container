@@ -1,0 +1,30 @@
+# Grafana. Datasources and dashboards are provisioned from the bind mount, so
+# the repository is the source of truth and UI edits are refused; the
+# vol-grafana volume holds users and history only (not backed up).
+[Unit]
+Description=Grafana
+# It publishes on the WireGuard address; wait for the tunnel so a plain reboot
+# cannot race the bind (DR-16).
+Wants=wg-quick@wg0.service
+After=wg-quick@wg0.service
+
+[Container]
+Image=docker.io/grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf
+ContainerName=mon-grafana
+Network=net-monitor.network
+EnvironmentFile=/etc/default/oli-grafana
+Environment=GF_USERS_ALLOW_SIGN_UP=false
+Volume=/apps/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+Volume=vol-grafana.volume:/var/lib/grafana
+PublishPort={{ monitoring_bind }}:3000:3000
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

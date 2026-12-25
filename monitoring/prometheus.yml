@@ -1,0 +1,113 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["mon-alertmanager:9093"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["mon-node-exporter:9100"]
+
+  # Web containers on the internal platform network. Probes use the container
+  # DNS names; TLS and public routing are covered by the caddy/tls jobs.
+  - job_name: app-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://web-jublawoma:8001/
+          - http://web-unclet:8002/
+          - http://web-zelglihof:8003/
+          - http://web-oliumbi:8004/
+          - http://web-studio:8000/
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: mon-blackbox:9115
+
+  - job_name: postgres-tcp
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    static_configs:
+      - targets: ["platform-db:5432"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: mon-blackbox:9115
+
+  # Platform metrics: HTTP status/latency, Hikari pool, queue gauges and
+  # retention freshness/failures. Production enables the prometheus actuator
+  # endpoint only for this private network scrape.
+  - job_name: platform
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["platform:8080"]
+
+  # Caddy's admin endpoint carries the metrics enabled in the Caddyfile. It is
+  # reachable only on the internal platform network and never published.
+  - job_name: caddy
+    static_configs:
+      - targets: ["edge-caddy:2019"]
+
+  # PostgreSQL statistics through the read-only `monitoring` role.
+  - job_name: postgres
+    static_configs:
+      - targets: ["mon-postgres-exporter:9187"]
+
+  # TLS and certificate expiry, probed against Caddy on the platform network.
+  # Each target uses a per-site module that sends the public name as SNI and
+  # Host, so the probe never depends on NAT hairpin (DR-18). instance stays the
+  # public hostname, which the cert-expiry alert reports.
+  - job_name: tls
+    metrics_path: /probe
+    static_configs:
+      - targets: ["https://edge-caddy:443/"]
+        labels:
+          public_host: jublawoma.ch
+          probe_module: https_jublawoma
+      - targets: ["https://edge-caddy:443/"]
+        labels:
+          public_host: uncle-t.ch
+          probe_module: https_unclet
+      - targets: ["https://edge-caddy:443/"]
+        labels:
+          public_host: zelglihof-maegenwil.ch
+          probe_module: https_zelglihof
+      - targets: ["https://edge-caddy:443/"]
+        labels:
+          public_host: studio.oliumbi.ch
+          probe_module: https_studio
+      - targets: ["https://edge-caddy:443/"]
+        labels:
+          public_host: oliumbi.ch
+          probe_module: https_oliumbi
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [probe_module]
+        target_label: __param_module
+      - source_labels: [public_host]
+        target_label: instance
+      - target_label: __address__
+        replacement: mon-blackbox:9115
+      - regex: public_host|probe_module
+        action: labeldrop

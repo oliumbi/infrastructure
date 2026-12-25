@@ -4,50 +4,68 @@
   one-shot migration, runtime-role provisioning, platform and all five web sites.
 - `.env.local.example` — non-secret local development defaults.
 - `scripts/workspace-check.mjs` — sibling checkout, documentation/licensing
-  basics, OpenAPI mirror parity + structural compatibility, consolidated Grafana
-  dashboard validation, design.lock.json version pins for `web`/`study`/`cv`
-  against sibling `design`, and compose-config check (CI runs it with `platform`
-  and `web` checked out as siblings).
+  basics, OpenAPI mirror parity + structural compatibility, consolidated
+  Grafana dashboard validation, offline production operations config,
+  design.lock.json version pins for `web`/`study`/`cv` against sibling `design`,
+  and compose-config check.
+- `scripts/ops-check.mjs` — offline validation of extracted production config:
+  required files, pinned manifest images, unit/env/placeholder/container-name
+  contracts, vault-key usage, Caddy routes/limits, monitoring jobs/alerts/
+  runbooks, backup/housekeep/restore contracts and role SQL.
+- `scripts/release.mjs` + `scripts/release.test.mjs` — environment manifest
+  validation (immutable tags, paired platform/web/infrastructure versions) and
+  deploy/rehearsal/rollback command plan.
 - `scripts/bootstrap.mjs` — sibling report/bootstrap and `.env.local` helper.
 - `scripts/verify.mjs` — full workspace verification (workspace-check, compose
-  build/boot, HTTP + browser smoke incl. CSRF checks/invalid login alert, web
-  `pnpm generate` freshness + check/test, design/web/study/cv token parity,
-  platform test suite on disposable PostgreSQL) and explicit `--fast` mode (no
-  Docker/Postgres/browser). CI checks out design alongside platform/web for
-  token parity.
+  build/boot, HTTP smoke, seeded browser E2E, degraded smoke, web generate
+  freshness + check/test, design/web/study/cv token parity, release tests,
+  platform Maven suite on disposable PostgreSQL) and explicit `--fast` mode.
 - `scripts/smoke.mjs` — HTTP smoke against the running local stack, plus
   Studio login same-origin/CSRF route checks (missing/cross-origin -> 403,
   same-origin bad credentials -> 401).
-- `scripts/openapi-compat.mjs` + `scripts/openapi-compat.test.mjs` — structural OpenAPI breaking-change check against a base ref/file (currently compares platform's checked-in spec with `origin/main`/`HEAD` or `OPENAPI_BASE_REF`/`--base`; run by `workspace-check.mjs` and `verify.mjs`); test suite 10 cases.
-- `scripts/browser-smoke.mjs` + `scripts/lib/cdp.mjs` — zero-dependency headless
-  Chrome smoke (Studio login page, all sites, static legal page, uncaught page
-  errors, Studio invalid-login error alert, seeded Studio smoke-admin
-  login/dashboard/cookie → logout/cookie-cleared flow).
-- `scripts/seed-smoke.mjs` + `scripts/lib/smoke-account.mjs` — idempotently seeds
-  the local-compose-only Studio smoke admin (`studio.admin`); never for a
-  deployed environment. `verify.mjs` runs it before `browser-smoke.mjs`; run it
-  manually before standalone browser smoke.
+- `scripts/browser-smoke.mjs` + `scripts/lib/cdp.mjs` — zero-dependency
+  headless Chrome E2E: all sites/Studio/static pages with no uncaught errors;
+  Studio invalid-login alert; public newsletter signup -> Mailpit confirmation
+  -> confirm page -> welcome mail; public contact and Uncle-T inquiry forms ->
+  Mailpit; seeded Studio login/dashboard/session cookie, browser image upload
+  (file input, alt, asset render) and logout/cookie clear; cross-origin browser
+  fetch to a TanStack server function and Studio's login route both rejected
+  403; CDP network tracking.
 - `scripts/degraded-smoke.mjs` — headless Chrome degraded-mode check run by
-  `verify.mjs` with platform stopped (static legal page available, dynamic home
-  shows disclosed unavailable state, Oliumbi/Studio static screens available).
-- `scripts/workspace-check.mjs` also verifies sibling checkouts and OpenAPI
-  mirror parity; `.gitattributes` keeps text files LF so container builds match
-  Linux formatting checks.
-- `documentation/runbooks/restore.md` — restore procedure, the 2026-12-23
-  test-host archive drill and the 2026-12-23 production-backup offline drill
-  record (production backup restored only on a disposable local target: row and
-  media reconciliation, no-op V017 migration, split roles, public API reads,
-  media bytes, writes, Studio session/upload and headless-browser content pages
-  passed); from-zero host/Caddy/TLS/fresh-backup acceptance remains open.
-- Platform health check (`/actuator/health`) gates web container startup;
-  `platform-migrate` and `platform-roles` completion gate platform startup.
-- `postgres/runtime-role.sql` — provisions the runtime DML-only role after
-  migration (table/sequence grants + `studio` membership; no DDL/ownership).
-- Workspace owner (decided): bootstrap/checkout guidance, cross-repo
-  contract/parity checks, browser E2E harness, release pairing and environment
-  manifest; basic compose/check/smoke/browser-smoke are implemented, deeper
-  interaction E2E and release pairing remain open.
+  `verify.mjs` with platform stopped.
+- `scripts/seed-smoke.mjs` + `scripts/sql/smoke-admin.sql` — idempotently seeds
+  the local-compose-only Studio smoke admin; test-server equivalent is the
+  explicitly test-only `ansible/playbooks/test-smoke-admin.yml`.
+- `scripts/openapi-compat.mjs` + `scripts/openapi-compat.test.mjs` — structural
+  OpenAPI breaking-change check against a base ref/file (10 tests).
+- `ansible/` — production server/deploy roles and playbooks, environment
+  manifest loading, pinned image pulls, one-shot migration gate, runtime/
+  monitoring role provisioning, health waits, active/previous manifest
+  recording and rollback playbook; backup, host housekeeping and dyndns timers;
+  test-host overlay (sslip.io Caddyfile, Mailpit sink, disposable vault
+  generator) and `restore-globals.sh` bare-cluster helper.
+- `units/` — 19 production Quadlet files (`oli-*` containers, networks,
+  volumes) with distinct container names/naming from legacy `apps-*`.
+- `caddy/Caddyfile` + `caddy/Dockerfile` — production routing for all sites,
+  DNS-01 via Infomaniak, security headers/CSP, per-client IP rate limits,
+  body limits, caching and custom pinned Caddy build.
+- `monitoring/` — Prometheus scrape/alert rules (22 rules), Alertmanager,
+  blackbox, Grafana datasource/dashboard provisioning and consolidated
+  `oliumbi-overview` dashboard.
+- `postgres/runtime-role.sql` — runtime DML-only role provisioning after
+  migrations (table/sequence grants + `studio` membership; no DDL/ownership).
+- `environments/{production,test}.json` — immutable release manifests.
+- `.github/workflows/ci.yml` + `publish.yml` — workspace/ops checks, config
+  parser validation (quadlet generator, Ansible syntax, promtool, amtool,
+  blackbox, Caddy image build), stack smoke and tagged image publishing for
+  `infrastructure-caddy`.
+- `documentation/runbooks/` — cutover phases/decisions, restore procedure and
+  drill records, alert ownership/first response.
+- `documentation/split-status.html` — one-page summary of the split,
+  verification evidence, remaining cutover gates and next actions.
 
-Production Ansible, Caddy, systemd/Quadlet units, monitoring, backup and deploy
-workflows are still in `apps` pending the infrastructure extraction phase.
-`study` and `cv` are local-only and not hosted here.
+Remaining work is host execution rather than missing code: test-server
+rehearsal (from-zero Ansible, DNS-01/TLS, restore backup, real SMTP provider
+delivery), scheduling/executing the same-host cutover with write freeze, and
+post-cutover stabilization/schema project. `study` and `cv` are local-only and
+not hosted here.

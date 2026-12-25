@@ -1,0 +1,34 @@
+---
+# Before cutover the dyndns timer is installed but not enabled or started, so
+# a parallel host cannot change the live A records (RV-03). The cutover run
+# passes `-e dyndns_enabled=true` to enable live updates.
+- name: dyndns script
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/ansible/files/dyndns.sh"
+    dest: /usr/local/sbin/oli-dyndns.sh
+    mode: "0750"
+
+- name: dyndns units
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/ansible/files/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - oli-dyndns.service
+    - oli-dyndns.timer
+
+- name: dyndns environment
+  ansible.builtin.copy:
+    dest: /etc/default/oli-dyndns
+    mode: "0640"
+    content: |
+      INFOMANIAK_API_TOKEN="{{ vault_infomaniak_api_token }}"
+      INFOMANIAK_RECORDS="{{ dyndns_records | join(' ') }}"
+  no_log: true
+
+- name: dyndns timer
+  ansible.builtin.systemd:
+    name: oli-dyndns.timer
+    enabled: "{{ dyndns_enabled | bool }}"
+    state: "{{ 'started' if dyndns_enabled | bool else 'stopped' }}"
+    daemon_reload: true

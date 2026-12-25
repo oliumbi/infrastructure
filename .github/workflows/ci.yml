@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -33,7 +34,72 @@ jobs:
       - name: workspace check
         run: node infrastructure/scripts/workspace-check.mjs
       - name: workspace script tests
-        run: node --test infrastructure/scripts/openapi-compat.test.mjs
+        run: node --test infrastructure/scripts/openapi-compat.test.mjs infrastructure/scripts/release.test.mjs
+
+  ops-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 26
+      - name: release manifests and operations checks
+        run: |
+          node scripts/release.mjs check
+          node --test scripts/release.test.mjs
+          node scripts/ops-check.mjs
+      - name: render quadlet units
+        run: node scripts/render-units.mjs "$RUNNER_TEMP/units" production
+      - name: units generate (quadlet)
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          docker run --rm \
+            -v "$RUNNER_TEMP/units:/units:ro" \
+            -v "$RUNNER_TEMP/out:/out" \
+            quay.io/podman/stable:v5.8.9@sha256:f7a17ef911a2b9b866ada8a9426a07e29a6e4f8109ef8c0e0b7010c2541b4e49 \
+            sh -c '
+              set -eu
+              QUADLET_UNIT_DIRS=/units /usr/lib/systemd/system-generators/podman-system-generator /out /out /out
+              expected=$(find /units -maxdepth 1 -type f \( -name "*.container" -o -name "*.network" -o -name "*.volume" \) | wc -l)
+              generated=$(ls /out | grep -c "\.service$")
+              echo "generated $generated of $expected unit files"
+              test "$generated" -eq "$expected"
+            '
+      - name: ansible playbooks syntax
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo/ansible \
+            -e ANSIBLE_ROLES_PATH=/repo/ansible/roles \
+            -e ANSIBLE_INVENTORY=/repo/ansible/inventory.yml \
+            python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e \
+            sh -c '
+              set -eu
+              pip install -q "ansible-core==2.22.0"
+              for p in playbooks/*.yml; do
+                ansible-playbook --syntax-check "$p"
+              done
+            '
+      - name: prometheus configuration
+        run: |
+          docker run --rm -v "$PWD/monitoring:/etc/prometheus:ro" --entrypoint /bin/promtool \
+            prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            check config /etc/prometheus/prometheus.yml
+          docker run --rm -v "$PWD/monitoring:/etc/prometheus:ro" --entrypoint /bin/promtool \
+            prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            check rules /etc/prometheus/alerts.yml
+      - name: alertmanager configuration
+        run: |
+          sed 's|__NTFY_WEBHOOK_URL__|https://example.invalid/topic|' \
+            monitoring/alertmanager.yml > "$RUNNER_TEMP/alertmanager.yml"
+          docker run --rm -v "$RUNNER_TEMP/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" --entrypoint /bin/amtool \
+            prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c \
+            check-config /etc/alertmanager/alertmanager.yml
+      - name: blackbox configuration
+        run: |
+          docker run --rm -v "$PWD/monitoring/blackbox.yml:/etc/blackbox.yml:ro" --entrypoint /bin/blackbox_exporter \
+            prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13 \
+            --config.file=/etc/blackbox.yml --config.check
+      - name: caddy image build (validates Caddyfile)
+        run: docker build -t caddy-ci -f caddy/Dockerfile .
 
   stack-smoke:
     runs-on: ubuntu-latest

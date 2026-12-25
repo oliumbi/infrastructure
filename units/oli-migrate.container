@@ -1,0 +1,26 @@
+# Platform Flyway migrations, one shot before the platform service starts
+# (Requires=/After= on oli-platform). The deployed platform image accepts
+# `--migrate` and uses PLATFORM_MIGRATION_DATABASE_USER/PASSWORD from
+# /etc/default/oli-migrate; application startup migration is disabled.
+# RemainAfterExit keeps the completed run active so dependants do not
+# re-trigger it -- the deploy playbook restarts it explicitly on every run.
+[Unit]
+Description=Platform Flyway migrations (one shot)
+Requires=oli-postgres.service
+After=oli-postgres.service
+
+[Container]
+Image={{ images.platform }}
+ContainerName=platform-migrate
+Network=net-platform.network
+EnvironmentFile=/etc/default/oli-migrate
+Exec=--migrate
+Pull=missing
+LogDriver=journald
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

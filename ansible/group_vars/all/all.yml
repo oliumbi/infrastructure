@@ -1,0 +1,62 @@
+---
+# Non-secret configuration. Secrets live in group_vars/all/vault.yml
+# (create with: ansible-vault create group_vars/all/vault.yml), see
+# vault.yml.example for the expected keys. The all/ directory is required:
+# a top-level group_vars/vault.yml is read as vars for a group named "vault"
+# and is never loaded for the server.
+
+# environment manifest selection: environments/<environment>.json
+environment: production
+
+# paths on the server (preserved from legacy apps so restored state and
+# Caddy ACME state carry across the same-host cutover)
+project_dir: /apps
+state_dir: /var/lib/apps
+textfile_dir: /var/lib/oli-exporter-textfile
+
+# wireguard
+wireguard_subnet: 10.8.0.0/24
+wireguard_address: 10.8.0.1/24
+wireguard_port: 51820
+# sshd is only bound to the wireguard address when this is true.
+# Verify provider console/KVM access before enabling.
+restrict_ssh: false
+
+# backup
+backup_dir: /var/backups/apps
+backup_keep: 3 # local rotating copies
+backup_hour: 3
+
+# host housekeeping (database retention runs inside platform)
+housekeep_hour: 4
+housekeep_day: sun
+
+# monitoring: admin interfaces bind to the wireguard address only
+monitoring_bind: "{{ wireguard_address.split('/')[0] }}"
+
+# dns: A records kept pointing at this server by the dyndns timer.
+# Create them once in the Infomaniak manager; the timer only updates them.
+# Before cutover the timer is installed but disabled; the cutover run
+# explicitly enables live updates with `-e dyndns_enabled=true`.
+dyndns_enabled: false
+dyndns_records:
+  - jublawoma.ch
+  - www.jublawoma.ch
+  - studio.jublawoma.ch
+  - admin.jublawoma.ch
+  - uncle-t.ch
+  - www.uncle-t.ch
+  - studio.uncle-t.ch
+  - admin.uncle-t.ch
+  - zelglihof-maegenwil.ch
+  - www.zelglihof-maegenwil.ch
+  - studio.zelglihof-maegenwil.ch
+  - admin.zelglihof-maegenwil.ch
+  - oliumbi.ch
+  - www.oliumbi.ch
+  - studio.oliumbi.ch
+  - admin.oliumbi.ch
+  - vpn.oliumbi.ch # wireguard endpoint for the laptop
+
+# repository root, for copying unit/config files to the server
+repo_root: "{{ playbook_dir | dirname | dirname }}"

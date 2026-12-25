@@ -1,0 +1,27 @@
+---
+# Roll back to the previous manifest recorded on the host by the last deploy
+# (/apps/release/previous.json). The role still runs migrations before rollout
+# (a no-op when the previous release matches the schema) and records the
+# rolled-back manifest as active.
+- name: rollback
+  hosts: server
+  gather_facts: false
+  tasks:
+    - name: read previous manifest
+      ansible.builtin.slurp:
+        src: "{{ project_dir }}/release/previous.json"
+      register: previous_manifest
+
+    - name: decode previous manifest
+      ansible.builtin.set_fact:
+        rolled_back: "{{ previous_manifest.content | b64decode | from_json }}"
+
+    - name: deploy previous manifest
+      ansible.builtin.include_role:
+        name: app
+      vars:
+        images: "{{ rolled_back.images }}"
+        release: "{{ rolled_back.release }}"
+        schemaVersion: "{{ rolled_back.schemaVersion | default(1) }}"
+        current_environment: "{{ rolled_back.environment | default(environment | default('production')) }}"
+        record_previous: false

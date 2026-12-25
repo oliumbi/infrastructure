@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily OliUmbi platform backup
+
+[Timer]
+OnCalendar=*-*-* {{ "%02d:00:00" | format(backup_hour | int) }}
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

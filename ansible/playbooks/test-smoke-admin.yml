@@ -1,0 +1,34 @@
+---
+# TEST-SERVER ONLY: upsert the public smoke admin fixture into the test host's
+# restored/disposable database so the browser harness can sign in. Never run
+# this playbook against production.
+- name: test smoke admin
+  hosts: server
+  gather_facts: false
+  vars:
+    confirmation: "{{ 'yes' if (environment | default('production')) != 'production' else 'no' }}"
+  tasks:
+    - name: refuse on production
+      ansible.builtin.assert:
+        that:
+          - confirmation == "yes"
+        fail_msg: "test-smoke-admin.yml must only run with -e environment=test (or another non-production environment)."
+        quiet: true
+
+    - name: seed smoke admin
+      ansible.builtin.command:
+        argv:
+          - podman
+          - exec
+          - -i
+          - platform-db
+          - psql
+          - -v
+          - ON_ERROR_STOP=1
+          - -U
+          - "{{ vault_postgres_migrator_user }}"
+          - -d
+          - "{{ vault_postgres_db }}"
+        stdin: "{{ lookup('file', repo_root ~ '/scripts/sql/smoke-admin.sql') }}"
+      changed_when: true
+      no_log: true

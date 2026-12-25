@@ -14,6 +14,7 @@ import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runOpenApiCompat } from "./openapi-compat.mjs";
+import { checkOperations } from "./ops-check.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = path.resolve(root, "..");
@@ -198,6 +199,10 @@ if (!existsSync(dashboardPath)) {
     fail(`could not parse Grafana dashboard: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
+
+const operations = checkOperations();
+for (const message of operations.ok) ok(message);
+for (const message of operations.failures) fail(message);
 
 if (process.argv.includes("--skip-docker")) {
   warn("skipped docker compose config (--skip-docker)");

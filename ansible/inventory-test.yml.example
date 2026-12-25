@@ -1,0 +1,13 @@
+# Rehearsal host inventory, reached over its WireGuard tunnel. Copy to
+# inventory-test.yml (gitignored) and point at the test server's tunnel
+# address/user; the test server keeps its own vault and environment manifest.
+#
+#   ansible-playbook -i inventory-test.yml playbooks/site.yml \
+#     -e environment=test --ask-vault-pass
+all:
+  hosts:
+    server:
+      ansible_host: 10.8.0.1
+      ansible_user: deploy
+  vars:
+    ansible_python_interpreter: /usr/bin/python3

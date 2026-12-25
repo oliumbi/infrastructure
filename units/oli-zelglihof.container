@@ -1,0 +1,29 @@
+# Zelglihof site (TanStack Start SSR, :8003). See oli-jublawoma.container.
+[Unit]
+Description=Zelglihof site
+Wants=oli-platform.service
+After=oli-platform.service
+
+[Container]
+Image={{ images.zelglihof }}
+ContainerName=web-zelglihof
+Network=net-platform.network
+EnvironmentFile=/etc/default/oli-zelglihof
+Environment=PORT=8003
+Environment=PLATFORM_URL=http://platform:8080
+HealthCmd=wget -q --spider http://127.0.0.1:8003/
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=10
+HealthStartPeriod=30s
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

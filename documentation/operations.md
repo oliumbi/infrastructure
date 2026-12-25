@@ -10,97 +10,119 @@ docker compose -f compose.local.yaml --env-file .env.local up -d --build
 Endpoints:
 
 - Platform API/health: <http://localhost:8080>, `/actuator/health`
-- Platform docs (`/docs`, `/v3/api-docs`): enabled by the local `dev` profile only
+- Platform docs (`/docs`, `/v3/api-docs`): local `dev` profile only
 - Studio: <http://localhost:8000>
-- Jublawoma: <http://localhost:8001>
-- Uncle-T: <http://localhost:8002>
-- Zelglihof: <http://localhost:8003>
-- Oliumbi: <http://localhost:8004>
-- Mailpit UI: <http://localhost:8025>
+- Jublawoma: <http://localhost:8001>; Uncle-T: 8002; Zelglihof: 8003;
+  Oliumbi: 8004
+- Mailpit UI/API: <http://localhost:8025>
 
 `platform-migrate` runs once per compose invocation with the migrator/DDL role
-and exits; `platform-roles` then provisions the runtime DML-only role
+and exits; `platform-roles` provisions the runtime DML-only role
 (`PLATFORM_DATABASE_USER`) via `postgres/runtime-role.sql`; platform starts with
 `PLATFORM_FLYWAY_ENABLED=false`, the runtime role, and actuator exposing health
-only. Production must provision the same split roles: migrator owns
-schemas/tables/Flyway history and runs `--migrate`; runtime has DML/sequence
-grants plus `studio` membership and no DDL. Backup/monitoring remain explicit
-exceptions. Local volumes created before the split must be recreated once
-(`docker compose ... down -v`) so the migrator user owns the cluster.
+only. Postgres is published on `127.0.0.1:${POSTGRES_PORT:-5432}` (set
+`POSTGRES_PORT=55432` if 5432 is taken). Local volumes created before the split
+must be recreated once (`down -v`) so the migrator user owns the cluster.
 
-`infrastructure` is also the workspace entry point: bootstrap/checkout
-guidance, cross-repo contract parity checks, browser E2E harness and release
-pairing belong here; only the compose stack exists so far.
-
-## Checks
+## Verification
 
 ```powershell
 node scripts/verify.mjs                # full compose-backed verification
 node scripts/verify.mjs --fast         # explicit fast mode (no Docker/Postgres/browser)
+node scripts/ops-check.mjs             # offline production ops config check
+node scripts/release.mjs check         # environment manifests
+node --test scripts/release.test.mjs
 ```
 
-`verify.mjs` runs `workspace-check.mjs`, builds/boots the compose stack, runs
-`smoke.mjs`, seeds the local-only Studio smoke admin (`seed-smoke.mjs`), runs
-`browser-smoke.mjs` (including seeded login/dashboard/cookie and logout flow),
-stops platform to run `degraded-smoke.mjs`,
-runs web `pnpm generate` freshness + `pnpm check`/`pnpm test`, token parity
-checks, and the platform Maven suite against a disposable PostgreSQL 18
-container (fresh Flyway from zero, integration suites must run). It cleans up
-the stack and container afterwards (`--keep-stack`, `--no-build`). `--fast` runs
-`workspace-check --skip-docker` plus platform unit suite and web checks only;
-Maven reports skipped integration suites explicitly.
+`verify.mjs` runs `workspace-check.mjs`, builds/boots compose, runs
+`smoke.mjs` (HTTP + Studio login same-origin/CSRF checks), seeds the local-only
+smoke admin (`seed-smoke.mjs` using `scripts/sql/smoke-admin.sql`), runs
+`browser-smoke.mjs` (site/Studio render; invalid login; public newsletter
+signup -> Mailpit confirmation -> confirm page -> welcome mail; public contact
+and Uncle-T inquiry forms -> Mailpit; seeded Studio login, browser image
+upload, logout/cookie clear; cross-origin browser fetch to server function and
+Studio login route both 403), stops platform to run `degraded-smoke.mjs`,
+checks web `pnpm generate` freshness + check/test and token parity, and runs
+the platform Maven suite against a disposable PostgreSQL 18 container (fresh
+Flyway from zero, integration suites must run). `--keep-stack`, `--no-build`
+and step logs are supported. `--fast` runs workspace/ops checks, release tests,
+OpenAPI checks, platform unit suite and web checks without Docker/browser.
 
-`bootstrap.mjs` checks sibling repos, optionally clones missing public repos
-(`--clone`) and creates `.env.local` from `.env.local.example`.
-`workspace-check.mjs` checks required sibling repos and docs/licensing basics,
-OpenAPI mirror parity, OpenAPI structural compatibility against the platform
-base ref (`origin/main`, falling back to `HEAD`; override with
-`OPENAPI_BASE_REF` or run `node scripts/openapi-compat.mjs --base <ref|file>`),
-`design.lock.json` version pins for `web`/`study`/`cv` against sibling `design`,
-generated web types presence and `docker compose config` (skips compose config
-with a warning when Docker is unavailable). CI checks out `platform` and `web`
-as siblings, runs `workspace-check.mjs`, builds/boots the compose stack, and
-runs `smoke.mjs` plus `browser-smoke.mjs`. `infrastructure` also owns
-bootstrap/checkout tooling, deeper interaction browser E2E and release pairing
-(open work).
+`workspace-check.mjs` checks siblings/docs/licensing, OpenAPI mirror parity and
+structural compatibility against `origin/main`/`HEAD` (`OPENAPI_BASE_REF` or
+`--base` override), design.lock pins, the consolidated Grafana dashboard, the
+offline operations config (`ops-check.mjs`), and `docker compose config` when
+Docker is available.
 
 Local builds require LF working copies: `.gitattributes` enforces `eol=lf` in
 `platform`/`web`/`infrastructure`/`standards` so Windows checkouts do not fail
-Linux container formatting checks (Spotless).
+Linux container formatting checks.
 
-## Production (pending extraction)
+## Production deployment
 
-Production remains deployed from `apps` (`2026.12.21.3`) until the split
-checkpoint. Future extraction will pin `vMAJOR.MINOR.PATCH` images, run the
-one-shot platform migration job before rollout, keep backup/monitoring as
-explicit DB-access exceptions and keep rollback manifests. Production
-Ansible/Quadlet/Caddy/monitoring/backup extraction is still open work in this
-repo.
+Reference: [ansible/README.md](../ansible/README.md),
+[units/README.md](../units/README.md), and
+[runbooks/cutover.md](runbooks/cutover.md).
 
-Production-copy verification (2026-12-23): on the disposable test host running
-old apps `2026.11.28-test.3` (Flyway V012), the current platform image migrated
-a database clone V012→V017 with the existing owner/migrator role; a runtime role
-provisioned by `postgres/runtime-role.sql` had DML grants and `studio`
-membership, was denied DDL, and ran the platform with health UP, a public read
-returning 200 and `/actuator/prometheus` 404 by default. This exercised the
-upgrade path and split-role contract against real-shaped data, not the
-production Ansible/vault provisioning.
+- **Release manifests:** `environments/production.json` (production host) and
+  `environments/test.json` (rehearsal host) pin exact immutable
+  `vMAJOR.MINOR.PATCH` image references for platform, the five web sites and
+  Caddy. Release workflows publish images on matching tags in `platform`,
+  `web` and `infrastructure`; `scripts/release.mjs` validates them locally/CI
+  and prints the deploy commands (`plan --environment production`).
+- **Ansible:** `site.yml` bootstraps the host (packages, podman, WireGuard,
+  IPv6 disable, journald/podman drop-ins, SSH), deploys the `oli-*` stack,
+  timers (dyndns, backup, host housekeeping) and monitoring. `deploy.yml`
+  validates the manifest, renders units/environment files from vault, pulls
+  images, starts postgres, runs `oli-migrate` (`--migrate` with migrator
+  role), provisions runtime/monitoring logins, starts platform then web and
+  Caddy, waits for health and records active/previous manifests under
+  `/apps/release/`. `rollback.yml` re-applies the previous manifest.
+- **Units/network:** production topology lives in `units/` with the `oli-`
+  prefix and container names distinct from legacy `apps-*`; platform/web talk
+  over `net-platform`, monitoring joins `net-platform`/`net-monitor`, admin
+  UIs bind only to the WireGuard address. State paths stay `/var/lib/apps/*`
+  so the same-host cutover preserves restored data and ACME state. Caddy is
+  the only public listener (80/443) and enforces security headers/CSP,
+  per-client IP rate limits (public and strict Studio login), body limits
+  (10 MB public / 55 MB Studio), caching and readable 5xx pages.
+- **Vault:** `ansible/group_vars/all/vault.yml` supplies database passwords
+  (migrator, runtime, monitoring), SMTP mailboxes, site reply addresses,
+  Infomaniak token/ACME email, WireGuard keys, age recipient, ntfy webhook and
+  Grafana admin password; see `vault.yml.example`. Secrets never enter units,
+  env files or the repo.
+- **Backup/restore:** `oli-backup` timer runs `oli-backup.sh` (pg_dump +
+  globals + media, age-encrypted, rotated, freshness metric in node-exporter
+  textfile collector). `oli-housekeep` only prunes images/containers/journald
+  and reports its own freshness; database retention runs inside platform.
+  Restore follows [runbooks/restore.md](runbooks/restore.md) and
+  `ansible/files/restore-globals.sh` handles the globals grantor/self-role
+  workaround. Test-host overlay lives in `ansible/playbooks/test-host.yml`
+  with `ansible/files/test/` (sslip.io Caddyfile, Mailpit sink, disposable
+  vault generator); test smoke-admin playbook is test-only.
+- **Monitoring:** `monitoring/` is installed by the app role; units are
+  `oli-prometheus`, `oli-alertmanager`, `oli-node-exporter`, `oli-blackbox`,
+  `oli-grafana`, `oli-postgres-exporter`. Alerts/rules/runs are documented in
+  `monitoring/README.md` and `runbooks/alerts.md`. Platform exposes
+  `/actuator/prometheus` only on the internal network via
+  `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`.
 
-Archive restore drill (2026-12-23): the backup script produced an age-encrypted
-archive using a disposable drill identity; checksums passed, database row counts
-and all 54 media hashes matched the source, the restored V012 database migrated
-to V017 through the split migrator/runtime roles, and public API reads, an
-image byte-hash check, an analytics durable write and Studio/site browser
-pages passed on a disposable local target. See
-[runbooks/restore.md](runbooks/restore.md).
+## Current verification evidence
 
-Production-backup offline drill (2026-12-23): a real production backup was
-taken while production stayed online and was restored only into a disposable
-local target. Production V017 schema validated with no migrations applied,
-runtime split-role DML/DDL checks passed, all public site reads and restored
-media bytes matched, public inquiry/analytics writes, Studio session and
-synthetic asset upload worked, and headless Chrome rendered Studio and restored
-public content pages. All temporary production extracts were deleted after the
-drill. Remaining acceptance gates are a from-zero host via Ansible, Caddy
-DNS-01/TLS, a fresh backup from the restored host and the deploy migration
-gate.
+- 2026-12-25: extracted operations config validated offline (`ops-check.mjs`),
+  Ansible playbooks syntax-checked (ansible-core 2.22.0), all 19 Quadlet units
+  generated by podman-system-generator 5.8.9, Prometheus config/rules (22
+  rules), Alertmanager and blackbox configs validated with pinned images,
+  custom Caddy image built and Caddyfile validated at build time. Compose
+  stack smoke + seeded browser smoke passed, including public forms -> live
+  Mailpit SMTP worker delivery, Studio image upload in browser, cross-origin
+  server-function/login CSRF 403 responses, and degraded mode; release manifest
+  validation/tests passed.
+- 2026-12-23: production-copy test-host V012->V017 migration/role drill and
+  production-backup offline drill on a disposable local target passed (see
+  [runbooks/restore.md](runbooks/restore.md)). Production stayed online and
+  `apps` was not changed.
+- Remaining before production cutover: execute the full test-server rehearsal
+  (from-zero host via Ansible, Caddy DNS-01/TLS, restore production backup,
+  fresh backup, deploy migration gate, real-provider SMTP delivery/browser
+  checks), then schedule and execute the same-host cutover with write freeze.

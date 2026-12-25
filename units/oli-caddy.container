@@ -1,0 +1,26 @@
+# Caddy edge: the only unit that publishes public ports. TLS via DNS-01
+# wildcards through Infomaniak (custom build, see caddy/Dockerfile). ACME state
+# lives in /var/lib/apps/caddy-data -- deleting it re-issues every certificate.
+# The preserved legacy path also lets cutover keep existing certificates.
+[Unit]
+Description=Caddy edge
+
+[Container]
+Image={{ images.caddy }}
+ContainerName=edge-caddy
+Network=net-platform.network
+EnvironmentFile=/etc/default/oli-caddy
+PublishPort=80:80
+PublishPort=443:443
+PublishPort=443:443/udp
+Volume=/var/lib/apps/caddy-data:/data
+Volume=/var/lib/apps/caddy-config:/config
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

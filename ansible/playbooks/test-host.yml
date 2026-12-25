@@ -1,0 +1,143 @@
+---
+# TEST-ONLY overlay for the test server / disposable feedback host.
+#
+# Run AFTER playbooks/site.yml with the same environment manifest. It does not
+# change production source: it patches the rendered units on this host, mounts
+# the sslip.io Caddyfile, points the platform messaging worker at Mailpit and
+# stops production-hostname monitoring.
+#
+#   ansible-playbook -i inventory-test.yml playbooks/site.yml -e environment=test --ask-vault-pass
+#   ansible-playbook -i inventory-test.yml playbooks/test-host.yml --ask-vault-pass
+#
+# Re-run this after every deploy.yml, because the app role re-renders the
+# units from the repository and removes the test changes.
+- name: test host overlay
+  hosts: server
+  gather_facts: false
+
+  vars:
+    test_domain: 86-119-66-183.sslip.io
+    test_urls:
+      jublawoma: "https://jublawoma.{{ test_domain }}"
+      unclet: "https://unclet.{{ test_domain }}"
+      zelglihof: "https://zelglihof.{{ test_domain }}"
+      oliumbi: "https://oliumbi.{{ test_domain }}"
+      studio: "https://studio.{{ test_domain }}"
+    test_monitoring_enabled: false
+
+  tasks:
+    - name: test configuration directory
+      ansible.builtin.file:
+        path: /apps/test
+        state: directory
+        mode: "0755"
+
+    - name: test Caddyfile
+      ansible.builtin.copy:
+        src: "{{ repo_root }}/ansible/files/test/Caddyfile"
+        dest: /apps/test/Caddyfile
+        mode: "0644"
+
+    - name: mount the test Caddyfile over the baked one
+      ansible.builtin.lineinfile:
+        path: /etc/containers/systemd/oli-caddy.container
+        insertafter: '^Network=net-platform.network$'
+        line: "Volume=/apps/test/Caddyfile:/etc/caddy/Caddyfile:ro"
+        state: present
+
+    # Point the platform mail links at the test host; the public sites and
+    # Studio only need PLATFORM_URL (already internal).
+    - name: point platform links at the test host
+      ansible.builtin.lineinfile:
+        path: /etc/default/oli-platform
+        regexp: "^ZELGLIHOF_PUBLIC_URL=.*$"
+        line: "ZELGLIHOF_PUBLIC_URL={{ test_urls.zelglihof }}"
+
+    # Mailpit is a sink: nothing leaves this host. Production sets AUTH/TLS
+    # true for both mailboxes, so override them for the disposable run.
+    - name: point platform messaging at Mailpit
+      ansible.builtin.lineinfile:
+        path: /etc/default/oli-platform
+        regexp: "^MESSAGING_{{ item.prefix }}SMTP_{{ item.key }}=.*$"
+        line: "MESSAGING_{{ item.prefix }}SMTP_{{ item.key }}={{ item.value }}"
+      loop:
+        - { prefix: "", key: HOST, value: test-mailpit }
+        - { prefix: "", key: PORT, value: "1025" }
+        - { prefix: "", key: USERNAME, value: "" }
+        - { prefix: "", key: PASSWORD, value: "" }
+        - { prefix: "", key: AUTH, value: "false" }
+        - { prefix: "", key: TLS, value: "false" }
+        - { prefix: "", key: TLS_REQUIRED, value: "false" }
+        - { prefix: "NEWSLETTER_", key: HOST, value: test-mailpit }
+        - { prefix: "NEWSLETTER_", key: PORT, value: "1025" }
+        - { prefix: "NEWSLETTER_", key: USERNAME, value: "" }
+        - { prefix: "NEWSLETTER_", key: PASSWORD, value: "" }
+        - { prefix: "NEWSLETTER_", key: AUTH, value: "false" }
+        - { prefix: "NEWSLETTER_", key: TLS, value: "false" }
+        - { prefix: "NEWSLETTER_", key: TLS_REQUIRED, value: "false" }
+      no_log: true
+
+    - name: Mailpit unit
+      ansible.builtin.copy:
+        src: "{{ repo_root }}/ansible/files/test/mailpit.container"
+        dest: /etc/containers/systemd/test-mailpit.container
+        mode: "0644"
+
+    - name: regenerate Quadlet units
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Mailpit
+      ansible.builtin.systemd:
+        name: test-mailpit.service
+        state: started
+
+    - name: restart the patched units
+      ansible.builtin.systemd:
+        name: "{{ item }}.service"
+        state: restarted
+      loop:
+        - oli-platform
+        - oli-studio
+        - oli-jublawoma
+        - oli-unclet
+        - oli-zelglihof
+        - oli-oliumbi
+        - oli-caddy
+
+    # The production probes use the real hostnames/SNI; on this host Caddy only
+    # serves the sslip.io names, so those alerts would be expected noise.
+    - name: stop monitoring on the feedback host
+      ansible.builtin.systemd:
+        name: "{{ item }}.service"
+        state: stopped
+      loop:
+        - oli-prometheus
+        - oli-alertmanager
+        - oli-node-exporter
+        - oli-blackbox
+        - oli-grafana
+        - oli-postgres-exporter
+      when: not (test_monitoring_enabled | bool)
+
+    - name: clear stopped monitoring failures
+      ansible.builtin.command: "systemctl reset-failed {{ item }}.service"
+      loop:
+        - oli-prometheus
+        - oli-alertmanager
+        - oli-node-exporter
+        - oli-blackbox
+        - oli-grafana
+        - oli-postgres-exporter
+      changed_when: false
+      when: not (test_monitoring_enabled | bool)
+
+    - name: feedback URLs
+      ansible.builtin.debug:
+        msg:
+          - "Jublawoma: {{ test_urls.jublawoma }}"
+          - "Uncle-T:   {{ test_urls.unclet }}"
+          - "Zelglihof: {{ test_urls.zelglihof }}"
+          - "Oliumbi:   {{ test_urls.oliumbi }}"
+          - "Studio:    {{ test_urls.studio }}"
+          - "Mailbox:   ssh -L 8025:127.0.0.1:8025 deploy@86.119.66.183"

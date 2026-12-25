@@ -1,0 +1,10 @@
+---
+# Run host housekeeping now instead of waiting for the weekly timer.
+# Database retention runs inside the platform service, not here.
+- name: housekeep now
+  hosts: server
+  gather_facts: false
+  tasks:
+    - name: run housekeeping
+      ansible.builtin.command: /usr/local/sbin/oli-housekeep.sh
+      changed_when: true

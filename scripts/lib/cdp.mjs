@@ -74,6 +74,8 @@ export class BrowserSession {
     this.pending = new Map();
     this.pageErrors = [];
     this.consoleErrors = [];
+    this.network = [];
+    this.requests = new Map();
     this.chrome = null;
     this.userDir = null;
     this.debugPort = 0;
@@ -142,11 +144,27 @@ export class BrowserSession {
         this.pageErrors.push(details.exception?.description || details.text || "Uncaught exception");
       } else if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") {
         this.consoleErrors.push(message.params.args.map((arg) => arg.value ?? arg.description ?? "").join(" "));
+      } else if (message.method === "Network.requestWillBeSent") {
+        const { requestId, request } = message.params;
+        this.requests.set(requestId, { url: request.url, method: request.method });
+      } else if (message.method === "Network.responseReceived") {
+        const { requestId, response, type } = message.params;
+        const request = this.requests.get(requestId);
+        this.requests.delete(requestId);
+        this.network.push({
+          url: response.url,
+          status: response.status,
+          method: request?.method ?? "GET",
+          type,
+        });
+      } else if (message.method === "Network.loadingFailed") {
+        this.requests.delete(message.params.requestId);
       }
     };
     await this.send("Page.enable");
     await this.send("Runtime.enable");
     await this.send("Log.enable");
+    await this.send("Network.enable");
   }
 
   send(method, params = {}) {
@@ -188,6 +206,16 @@ export class BrowserSession {
         /* navigation in progress */
       }
       await this.sleep(interval);
+    }
+    throw new Error(`Timed out waiting for: ${label}`);
+  }
+
+  async waitForNetwork(predicate, { since = 0, timeout = 15000, label = "network response" } = {}) {
+    const started = Date.now();
+    while (Date.now() - started < timeout) {
+      const found = this.network.slice(since).find(predicate);
+      if (found) return found;
+      await this.sleep(50);
     }
     throw new Error(`Timed out waiting for: ${label}`);
   }

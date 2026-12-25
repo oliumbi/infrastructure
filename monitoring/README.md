@@ -1,35 +1,43 @@
 # Monitoring
 
-The consolidated operations dashboard lives at
-`monitoring/grafana/provisioning/dashboards/oliumbi-overview.json` with its
-Grafana provisioning config beside it.
+Production monitoring runs as podman Quadlet units (`../units/oli-prometheus`,
+`oli-alertmanager`, `oli-node-exporter`, `oli-blackbox`, `oli-grafana`,
+`oli-postgres-exporter`) and is installed by the ansible `app` role from this
+directory.
 
-## Dashboard layout
+## Files
 
-One provisioned view (`OliUmbi Overview`, uid `oliumbi-overview`) replaces the
-separate legacy Apps/Host dashboards. It has three rows:
+| File | Purpose |
+| --- | --- |
+| `prometheus.yml` | scrape config for node, web/site probes, platform metrics, Caddy admin, postgres-exporter and TLS/cert probes |
+| `alerts.yml` | alert rules with runbook links (`documentation/runbooks/alerts.md`) |
+| `alertmanager.yml` | ntfy webhook receiver; `__NTFY_WEBHOOK_URL__` replaced from vault |
+| `blackbox.yml` | HTTP/TCP probes and per-hostname SNI TLS probes against `edge-caddy` |
+| `grafana/provisioning/` | datasource + dashboard provider + the consolidated `oliumbi-overview.json` |
 
-1. **Availability** — site/Studio probes, TLS certificate expiry, edge request
-   rate, edge 5xx ratio, edge p95 latency, probe duration.
-2. **Services, messaging & retention** — service request rate, service 5xx
-   ratio, service p95 latency, Hikari pool, messaging queue depth, oldest
-   message/queue age, retention freshness (`time() - last_success`) and
-   retention failures over 24h.
-3. **Host & PostgreSQL** — CPU, memory, root disk, load, network throughput,
-   PostgreSQL connections/up/database size.
+Prometheus and blackbox join `net-platform` (to probe containers) and
+`net-monitor` (admin network); admin ports bind to the WireGuard address only.
+Platform exposes `/actuator/prometheus` (opt-in via
+`MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus`) on the internal
+container network; no port is published. Backup and host-housekeeping write
+freshness metrics through the node-exporter textfile collector. Platform
+retention exposes `platform_retention_last_success_timestamp_seconds` and
+`platform_retention_failures_total`; alerts watch both (8-day tolerance for
+the weekly run plus any failure). Runbook owners and first responses are in
+`../documentation/runbooks/alerts.md`.
 
-The dashboard is read-only (`editable: false`); edit the checked-in JSON, not
-Grafana UI state. Metrics come from the existing edge/node/Postgres exporters,
-service `/actuator/prometheus` endpoints and the platform queue/retention
-meters.
+## Consolidated dashboard
 
-## Provisioning scope
+`grafana/provisioning/dashboards/oliumbi-overview.json` is the single
+provisioned, read-only operational view (UI edits refused), replacing the
+legacy separate Apps/Host dashboards. Three rows:
 
-`monitoring/grafana/provisioning/` contains the dashboard provider and
-Prometheus datasource needed for the consolidated view. Production extraction
-still owns Prometheus/Alertmanager/Grafana Quadlet units, scrape/alert rules,
-network exposure/PublishPort and the `data-grafana` volume; until those are
-extracted, production continues using the `apps` monitoring stack.
+1. **Availability** — site probes, TLS certificate expiry, edge traffic/5xx/p95,
+   probe duration.
+2. **Services, messaging & retention** — platform request rate/5xx/p95, Hikari
+   pool, delivery states, oldest pending/queued age, retention freshness and
+   24h failures.
+3. **Host & PostgreSQL** — CPU, memory, root disk, load, network, PostgreSQL
+   connections/up/database size.
 
-`infrastructure/scripts/workspace-check.mjs` validates the dashboard JSON
-structure, panel IDs, grid bounds and target queries.
+Edit the dashboard JSON in git, never in the UI.

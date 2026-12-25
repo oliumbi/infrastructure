@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly OliUmbi platform host housekeeping
+
+[Timer]
+OnCalendar={{ housekeep_day | capitalize }} *-*-* {{ "%02d:00:00" | format(housekeep_hour | int) }}
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

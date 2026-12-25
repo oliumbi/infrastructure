@@ -1,0 +1,5 @@
+# Grafana state (admin password, users, org preferences, query history). Not
+# backed up. Datasources and dashboards are provisioned from
+# infrastructure/monitoring/grafana on every deploy, so losing this volume
+# costs history and UI state, not dashboards.
+[Volume]

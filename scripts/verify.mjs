@@ -113,6 +113,7 @@ function openapiChecks() {
 	run(process.execPath, [
 		"--test",
 		path.join(root, "scripts", "openapi-compat.test.mjs"),
+		path.join(root, "scripts", "release.test.mjs"),
 	]);
 }
 

@@ -1,0 +1,15 @@
+---
+# Full server setup: base system, wireguard, dns timer, the platform/web stack,
+# backup and host-housekeeping timers. Idempotent; run it any time. The image
+# versions come from environments/<environment>.json:
+#   ansible-playbook playbooks/site.yml [-e environment=production]
+- name: server
+  hosts: server
+  vars_files:
+    - "{{ release_file | default(playbook_dir ~ '/../environments/' ~ (environment | default('production')) ~ '.json') }}"
+  roles:
+    - server
+    - app
+    - dyndns
+    - backup
+    - housekeep

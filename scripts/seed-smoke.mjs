@@ -2,12 +2,13 @@
 /**
  * Upsert the disposable Studio smoke admin in the running local compose stack.
  * Used by verify.mjs before browser-smoke.mjs and runnable directly while the
- * local stack is up. Never points at a deployed environment.
+ * local stack is up. Never points at a deployed environment; the test-server
+ * equivalent is ansible/playbooks/test-smoke-admin.yml.
  *
  * Usage: node scripts/seed-smoke.mjs
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SMOKE_ACCOUNT } from "./lib/smoke-account.mjs";
@@ -18,23 +19,7 @@ const localEnv = path.join(root, ".env.local");
 const envFile = existsSync(localEnv)
 	? localEnv
 	: path.join(root, ".env.local.example");
-
-const sqlString = (value) => `'${value.replaceAll("'", "''")}'`;
-const sql = `
-INSERT INTO identity.account (name, email, password_hash, enabled, created_at, updated_at)
-VALUES (${sqlString(SMOKE_ACCOUNT.name)}, ${sqlString(SMOKE_ACCOUNT.email)}, ${sqlString(SMOKE_ACCOUNT.passwordHash)}, true, now(), now())
-ON CONFLICT (name) DO UPDATE
-SET email = EXCLUDED.email,
-    password_hash = EXCLUDED.password_hash,
-    enabled = true,
-    updated_at = now();
-
-INSERT INTO identity.account_permission (account_id, permission, created_at, updated_at)
-SELECT id, ${sqlString(SMOKE_ACCOUNT.permission)}, now(), now()
-FROM identity.account
-WHERE name = ${sqlString(SMOKE_ACCOUNT.name)}
-ON CONFLICT (account_id, permission) DO NOTHING;
-`;
+const sql = readFileSync(path.join(root, "scripts", "sql", "smoke-admin.sql"), "utf8");
 
 const result = spawnSync(
 	"docker",

@@ -1,0 +1,6 @@
+# Internal network for the platform + web stack. Referenced from containers as
+# Network=net-platform.network; quadlet creates the podman network
+# (systemd-net-platform) and wires the dependency. Service DNS names are the
+# ContainerName= values (platform, web-studio, web-jublawoma, ...).
+[Network]
+Driver=bridge

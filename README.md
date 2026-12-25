@@ -1,15 +1,41 @@
 # Infrastructure
 
-Workspace entry point and operations for OliUmbi projects: local development bootstrap, cross-repo checks, deployment, hosts, Caddy, monitoring, backups, secrets and environment manifests.
+Workspace entry point and production operations for OliUmbi projects. It owns
+local development compose, bootstrap/cross-repo checks, browser E2E, release
+manifests, production Ansible/Quadlet units, Caddy edge config, monitoring,
+backups, secrets/vault contracts and restore runbooks.
 
-**Status:** local development stack implemented (`compose.local.yaml` for platform, PostgreSQL, Mailpit and all five web sites). `infrastructure` was chosen as the workspace owner for bootstrap/cross-repo checks/E2E/release pairing; only local compose exists so far. Production deployment configuration (Ansible, Caddy, monitoring, backups, environment manifest) still lives in `../apps` pending the infrastructure extraction phase; no production deployment was changed during the local split implementation.
+**Status:** production operations configuration is extracted into this repo
+(Ansible roles/playbooks, `oli-*` podman Quadlet units, Caddy edge, full
+Prometheus/Alertmanager/Grafana stack + consolidated dashboard, backups,
+restore helper, environment manifests and publish workflows). Offline checks,
+config parsers and the compose-backed browser suite (public forms -> Mailpit,
+Studio upload, CSRF rejection, degraded mode) pass locally. The test-server
+rehearsal and same-host production cutover have not been executed yet;
+production remains on `apps` (`2026.12.21.3`, V017) and `apps` is untouched as
+the rollback line.
 
 ## What this repo owns
 
-- Workspace entry point: clone/bootstrap guidance, one-command local stack, cross-repo contract/parity checks, browser E2E harness and release pairing (no product code)
-- Hosts, Ansible, Caddy, monitoring, backups, secrets, image pinning, deploy workflows
-- Environment manifest pinning exact platform/web image tags and versions per environment
+- Workspace entry point: clone/bootstrap guidance, one-command local stack,
+  cross-repo contract/parity checks, browser E2E harness and release pairing
+- Hosts, Ansible, Caddy, monitoring, backups, secrets, image pinning, deploy
+  workflows and environment manifests
 - Explicit backup/restore/monitoring/migration access contracts
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `compose.local.yaml`, `.env.local.example` | local dev stack: PostgreSQL 18, Mailpit, one-shot migration/role provisioning, platform and five web sites |
+| `ansible/` | server bootstrap, app deploy/migration gate, backup/housekeep/dyndns roles, test-host overlay and test smoke-admin playbook |
+| `units/` | production topology as systemd Quadlet units (`oli-*`, plus networks/volumes) |
+| `caddy/` | production Caddyfile (routes, DNS-01, security headers, CSP, rate limits, body limits) and custom Caddy image Dockerfile |
+| `monitoring/` | Prometheus scrape/alert rules, Alertmanager, blackbox, Grafana provisioning and consolidated `oliumbi-overview` dashboard |
+| `postgres/runtime-role.sql` | runtime DML-only role provisioning after migrations |
+| `environments/` | pinned environment manifests (`production.json`, `test.json`) |
+| `scripts/` | bootstrap/workspace/operations checks, release manifest tooling, verify, smoke/browser/degraded harnesses, OpenAPI compat, seeding |
+| `documentation/` | decisions, design, operations, cutover/restore/alert runbooks and work registers |
 
 ## Local development
 
@@ -18,85 +44,111 @@ cp .env.local.example .env.local
 docker compose -f compose.local.yaml --env-file .env.local up -d --build
 ```
 
-Local services: PostgreSQL (platform database; migrations run by the one-shot
-`platform-migrate` service using the migrator role, then `platform-roles`
-provisions the runtime DML-only role), Mailpit UI at
-<http://localhost:8025>, platform API at <http://localhost:8080>
-(`/actuator/health`, `/v3/api-docs`, `/docs` in the local dev profile), Studio at
-<http://localhost:8000> and public sites at <http://localhost:8001>–<http://localhost:8004>
-(jublawoma, unclet, zelglihof, oliumbi). Web containers receive only
-`PLATFORM_URL`; no database credentials are passed to web. Platform runtime uses
-the DML-only `PLATFORM_DATABASE_USER` role (`studio` membership for the
-notification view/legacy RLS compatibility); `POSTGRES_MIGRATOR_USER` owns
-schemas/tables and runs migrations. Legacy per-site roles/RLS remain schema
-objects until schema cleanup retires them. If you have an existing local
-Postgres volume from before the role split, recreate it once (`down -v`).
+Local services: PostgreSQL (`127.0.0.1:${POSTGRES_PORT:-5432}`; override
+`POSTGRES_PORT` if 5432 is taken), Mailpit UI on <http://localhost:8025>,
+platform API on <http://localhost:8080> (`/actuator/health`, `/v3/api-docs`
+and `/docs` in the local dev profile), Studio on <http://localhost:8000> and
+the public sites on 8001–8004 (jublawoma, unclet, zelglihof, oliumbi). Web
+containers receive only `PLATFORM_URL`; no database credentials are passed to
+web. `platform-migrate` runs `--migrate` with the migrator role and
+`platform-roles` provisions the runtime DML-only role from
+`postgres/runtime-role.sql`. For frontend-only work run platform infra in
+Docker and `pnpm dev:<site>` from `../web`.
 
-For frontend-only work run platform infrastructure in Docker and
-`pnpm dev:<site>` from `../web` with `PLATFORM_URL=http://localhost:8080`.
+The workspace expects sibling checkouts (`../platform`, `../web`, `../design`,
+`../standards`, ...) because compose build contexts and docs use relative
+paths; `scripts/bootstrap.mjs` reports/clones missing siblings.
 
-The workspace currently expects sibling checkouts (`../platform`, `../web`, `../standards`, etc.) because compose build contexts and repo docs use relative paths; workspace bootstrap/checks are tracked in [documentation/work/open-work.md](documentation/work/open-work.md).
-
-## Commands
+## Verification
 
 ```powershell
-node scripts/bootstrap.mjs            # report missing siblings / create .env.local; add --clone to clone missing repos
-node scripts/verify.mjs                # full: workspace-check + compose build/boot + smoke + browser + platform tests (fresh PG)
-node scripts/verify.mjs --fast         # explicit fast mode: no Docker/Postgres/browser; workspace-check --skip-docker + repo unit checks
+node scripts/bootstrap.mjs             # report missing siblings / create .env.local; --clone clones missing
+node scripts/workspace-check.mjs       # sibling/docs/licensing, OpenAPI mirror+compat, design pins, dashboard, ops config, compose config
+node scripts/ops-check.mjs             # offline production ops config check (run inside workspace-check)
+node scripts/release.mjs check         # validate environment manifests
+node --test scripts/release.test.mjs   # release manifest unit tests
+node scripts/verify.mjs --fast         # explicit no-Docker mode: checks + platform unit suite + web checks
+node scripts/verify.mjs                # full: workspace-check + compose build/boot + smoke + seeded browser smoke + degraded smoke + web/design checks + platform Maven suite on disposable PostgreSQL
 ```
 
-- `node scripts/workspace-check.mjs --skip-docker` checks siblings, docs/licensing, OpenAPI mirror parity + structural compatibility (default base `origin/main`, else `HEAD`; override `OPENAPI_BASE_REF` or run `node scripts/openapi-compat.mjs --base <ref|file>`), design.lock.json version pins for `web`/`study`/`cv` against sibling `design`, and compose config.
+`workspace-check.mjs` covers sibling checkouts, documentation/licensing basics,
+OpenAPI mirror parity and structural compatibility against the platform base
+ref (`openapi-compat.mjs`, 10 tests), design.lock.json version pins, the
+consolidated Grafana dashboard, the offline production operations config
+(`ops-check.mjs`) and `docker compose config`. `verify.mjs` full runs the
+compose stack, HTTP smoke, seeds the local-only smoke admin, runs
+`browser-smoke.mjs` (all sites; Studio invalid login, seeded login/upload/
+logout; public newsletter/contact/Uncle-T forms -> Mailpit live worker
+delivery; cross-origin fetch CSRF 403s), stops platform for
+`degraded-smoke.mjs`, checks web generate freshness/check/test and design token
+parity, and runs the platform Maven suite against a disposable PostgreSQL 18
+container (integration suites must run). `--keep-stack` and `--no-build` support
+iteration. CI runs the same workspace/ops checks, config parsers (quadlet
+generator, Ansible syntax, promtool, amtool, blackbox, Caddy image build) and
+stack smoke.
 
-`verify.mjs` is the compose-backed default verification entry point; it runs
-the OpenAPI compatibility CLI + `node --test scripts/openapi-compat.test.mjs`,
-creates a disposable PostgreSQL 18 container for the platform suite (Flyway from zero,
-integration tests run) and cleans up the stack (`--keep-stack` keeps it,
-`--no-build` reuses images). If your local 5432 port is taken, set
-`POSTGRES_PORT` in `.env.local` (for example `55432`).
+If your local 5432 port is taken, set `POSTGRES_PORT` in `.env.local` (for
+example `55432`). Full verification cleans up the stack unless `--keep-stack`.
 
-If your local 5432 port is taken by another service, set `POSTGRES_PORT` in
-`.env.local` (for example `55432`) before running full verification. Full
-verification stops the compose stack and removes its volumes afterwards
-(`--keep-stack` keeps it running); `--no-build` reuses existing images.
+## Production operations
 
-`bootstrap.mjs` checks sibling repos next to `infrastructure`, optionally clones
-missing public repos (`--clone`) and copies `.env.local.example` to `.env.local`
-when absent. `workspace-check.mjs` verifies sibling checkouts, documentation
-basics and licensing policy, OpenAPI mirror parity
-(`platform/openapi/openapi-v1.json` vs `web/packages/platform-client/openapi-v1.json`)
-and the rendered compose config. `smoke.mjs` polls the local stack endpoints
-until healthy or the timeout expires (`--timeout-ms=60000` by default).
-- `scripts/smoke.mjs` polls the local stack endpoints
-until healthy or the timeout expires (`--timeout-ms=60000` by default).
-`browser-smoke.mjs` loads the Studio login page, all public sites and a static
-legal page in headless Chrome via CDP (set `CHROME_PATH` if needed; no
-Playwright/Puppeteer dependency), submits an invalid Studio login to verify the
-error alert, then signs in with the seeded local-only smoke admin to verify the
-dashboard, session cookie, logout and cleared cookie (run `seed-smoke.mjs`
-first when running standalone; `verify.mjs` does it automatically). `smoke.mjs`
-also verifies Studio login same-origin/CSRF route responses (missing/cross-origin
--> 403, same-origin bad credentials -> 401).
-`degraded-smoke.mjs` runs with platform stopped and verifies legal pages stay
-available, dynamic pages disclose degradation and Oliumbi/Studio static screens
-still render.
+- **Images:** platform publishes `ghcr.io/oliumbi/platform`, web publishes
+  `ghcr.io/oliumbi/web-{studio,jublawoma,unclet,zelglihof,oliumbi}` and
+  infrastructure publishes `ghcr.io/oliumbi/infrastructure-caddy` on
+  `vMAJOR.MINOR.PATCH` tags. Environment manifests in `environments/*.json`
+  pin all seven exact image references; mutable tags are rejected by
+  `release.mjs`, CI and Ansible.
+- **Deploy/migration gate:** `ansible/playbooks/deploy.yml` validates the
+  manifest, renders the `oli-*` units/env from vault, starts postgres, runs
+  the one-shot `oli-migrate` (`platform --migrate` with the migrator role),
+  provisions the runtime DML-only role and monitoring login, starts platform
+  before web/Caddy, waits for health, and records
+  `/apps/release/{active,previous}.json`. `playbooks/rollback.yml` re-applies
+  the previous manifest.
+- **Same-host cutover:** new units/containers use the `oli-` prefix and
+  distinct container names so the legacy `apps-*` deployment stays intact on
+  the production host as the rollback line; state stays under `/var/lib/apps`
+  so restored data and Caddy ACME state carry over. See
+  [documentation/runbooks/cutover.md](documentation/runbooks/cutover.md).
+- **Backup/restore:** `oli-backup.sh` dumps the `platform-db` database and
+  globals plus media, age-encrypts, rotates and records freshness metrics;
+  `ansible/files/restore-globals.sh` encodes the bare-cluster globals grantor
+  workaround. See [documentation/runbooks/restore.md](documentation/runbooks/restore.md).
+- **Monitoring:** full Prometheus/Alertmanager/node-exporter/blackbox/Grafana/
+  postgres-exporter stack extracted; one read-only consolidated
+  `oliumbi-overview` dashboard; alert rules cover site/platform/DB availability,
+  retention freshness/failures, backup/housekeep freshness, 5xx, queue/message
+  health, connections, disk and certificate expiry with runbook links
+  ([documentation/runbooks/alerts.md](documentation/runbooks/alerts.md)).
+- **Database roles:** migrator/DDL owns schemas/tables/Flyway and runs only
+  `--migrate`; runtime is DML-only with `studio` membership and no DDL;
+  backup/restore/monitoring are explicit exceptions. Schema stays frozen at
+  V001–V017 through cutover; redesign is post-cutover
+  (`../platform/documentation/work/schema-evolution.md`).
+
+## Rules
+
+- Workspace orchestration lives here; product code stays in app repos.
+- App repos own Dockerfiles/build/tests; infrastructure owns runtime config,
+  secrets, deployment and manifest.
+- Platform owns migrations; infrastructure triggers the one-shot `--migrate`
+  command before rollout and gates startup on it.
+- Cleanup/retention runs inside platform; infrastructure triggers/schedules
+  host cleanup and publishes freshness/failure metrics.
+- Release tags use `vMAJOR.MINOR.PATCH`; never move a published tag.
+- `study` and `cv` are local/personal and not deployed here.
 
 ## Documentation
 
 - [documentation/README.md](documentation/README.md) — decisions, design,
   features, operations and assumptions.
-- [documentation/runbooks/cutover.md](documentation/runbooks/cutover.md) — high-level cutover plan and rollback line.
-- [documentation/runbooks/restore.md](documentation/runbooks/restore.md) — restore procedure and drill records.
-- [monitoring/README.md](monitoring/README.md) — consolidated Grafana dashboard and provisioning scope.
+- [documentation/runbooks/cutover.md](documentation/runbooks/cutover.md) —
+  rehearsal/cutover phases, rollback line and remaining decisions.
 - [documentation/runbooks/restore.md](documentation/runbooks/restore.md) —
-  restore procedure and 2026-12-23 archive restore drill record.
-- [LICENSE](LICENSE) — MIT code license.
+  restore procedure and drill records.
+- [documentation/runbooks/alerts.md](documentation/runbooks/alerts.md) — alert
+  owners/first response.
+- [monitoring/README.md](monitoring/README.md) — monitoring stack and
+  consolidated dashboard.
+- [LICENSE](LICENSE) — MIT.
 - Workspace standards: `../standards`.
-
-## Rules
-
-- Workspace orchestration lives here; product code stays in the app repos.
-- App repos own Dockerfiles/build/tests; infrastructure owns runtime config, secrets, deployment and manifest.
-- Platform owns migrations; infrastructure triggers the one-shot `--migrate` command before rollout and gates startup on it.
-- Database roles are split: migrator/DDL role for `--migrate`, runtime DML-only role (`studio` membership for the notification view/legacy RLS compatibility) provisioned by `platform-roles`; backup/restore/monitoring remain explicit DB-access exceptions. Legacy site roles/RLS are retired in schema cleanup.
-- Cleanup/retention runs inside platform; infrastructure only triggers/schedules and cleans host artifacts.
-- Release tags use `vMAJOR.MINOR.PATCH`.

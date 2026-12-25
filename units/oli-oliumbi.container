@@ -1,0 +1,29 @@
+# Oliumbi site (TanStack Start SSR, :8004). See oli-jublawoma.container.
+[Unit]
+Description=Oliumbi site
+Wants=oli-platform.service
+After=oli-platform.service
+
+[Container]
+Image={{ images.oliumbi }}
+ContainerName=web-oliumbi
+Network=net-platform.network
+EnvironmentFile=/etc/default/oli-oliumbi
+Environment=PORT=8004
+Environment=PLATFORM_URL=http://platform:8080
+HealthCmd=wget -q --spider http://127.0.0.1:8004/
+HealthInterval=15s
+HealthTimeout=5s
+HealthRetries=10
+HealthStartPeriod=30s
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

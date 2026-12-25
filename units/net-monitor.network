@@ -1,0 +1,4 @@
+# Monitoring network. The admin interfaces stay off the platform network
+# except prometheus and blackbox, which join both to probe the containers.
+[Network]
+Driver=bridge

@@ -1,0 +1,62 @@
+---
+# Production/rehearsal secrets template.
+# Copy to vault.yml and fill it:
+#   ansible-vault create group_vars/all/vault.yml
+# Never commit vault.yml. Ansible renders these values into /etc/default/oli-*.
+
+# --- wireguard ---
+vault_wireguard_server_private_key: ""
+vault_wireguard_client_public_key: ""
+
+# --- dns and tls ---
+# One Infomaniak token covers ACME DNS-01 and the dyndns timer.
+# Scopes: domain:read, dns:read, dns:write.
+vault_acme_email: ""
+vault_infomaniak_api_token: ""
+
+# --- database ---
+# Keep the restored database/owner names from the legacy baseline (V001-V017)
+# during the same-host cutover; the runtime role is newly provisioned DML-only.
+# Production values: vault_postgres_db "apps", vault_postgres_migrator_user
+# "apps_migrator"; test host uses its own disposable values.
+vault_postgres_db: "apps"
+vault_postgres_migrator_user: "apps_migrator"
+vault_postgres_migrator_password: ""
+# Runtime login role with DML grants + studio membership, never DDL/ownership.
+vault_platform_database_user: "platform"
+vault_platform_database_password: ""
+# Read-only statistics role for postgres_exporter (pg_monitor).
+vault_monitoring_database_password: ""
+
+# --- mail (platform messaging worker) ---
+vault_messaging_smtp_host: ""
+vault_messaging_smtp_port: "587"
+vault_messaging_smtp_username: ""
+vault_messaging_smtp_password: ""
+# The authenticated mailbox cannot send as the site addresses at the provider,
+# so every message uses this owned From address; site addresses stay recipients
+# and Reply-To. Defaults to the SMTP username when omitted.
+vault_messaging_sender_email: ""
+# Separate mailbox for Zelglihof subscriber mail; its authenticated address is
+# also the allowed From for the zelglihof-newsletter mailbox key.
+vault_zelglihof_newsletter_smtp_host: ""
+vault_zelglihof_newsletter_smtp_port: "587"
+vault_zelglihof_newsletter_smtp_username: ""
+vault_zelglihof_newsletter_smtp_password: ""
+vault_zelglihof_newsletter_email: ""
+
+# --- site notification addresses ---
+vault_unclet_requests_email: ""
+vault_zelglihof_requests_email: ""
+vault_zelglihof_public_url: "https://zelglihof-maegenwil.ch"
+
+# --- backups ---
+# Public age recipient of the recovery identity; the private half is wrapped
+# and printed on the recovery sheet (documentation/runbooks/restore.md).
+vault_age_recipient: ""
+
+# --- monitoring ---
+# ntfy topic URL, for example https://ntfy.sh/oliumbi-alerts-<random>
+# (optionally https://:tk_<token>@ntfy.sh/<topic>). Treat it as a secret.
+vault_ntfy_webhook_url: ""
+vault_grafana_admin_password: ""

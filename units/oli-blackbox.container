@@ -1,0 +1,23 @@
+# Blackbox exporter. Probes web/platform endpoints and TLS certificates on
+# behalf of prometheus; joins both networks to reach the platform containers.
+[Unit]
+Description=Blackbox exporter
+
+[Container]
+Image=docker.io/prom/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+ContainerName=mon-blackbox
+Network=net-platform.network
+Network=net-monitor.network
+Exec=--config.file=/etc/blackbox-config.yml
+Volume=/apps/monitoring/blackbox.yml:/etc/blackbox-config.yml:ro
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

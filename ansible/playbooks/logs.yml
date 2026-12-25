@@ -1,0 +1,21 @@
+---
+# Read logs without SSH-ing into the machine (journald is the log store for
+# every unit):
+#   ansible-playbook playbooks/logs.yml -e service=platform
+#   ansible-playbook playbooks/logs.yml -e service=caddy -e lines=500
+# Without service= every oli-* unit is shown.
+- name: logs
+  hosts: server
+  gather_facts: false
+  tasks:
+    - name: read logs
+      ansible.builtin.command:
+        cmd: >-
+          journalctl -u {{ ('oli-' + service) if service is defined else 'oli-*' }}
+          -n {{ lines | default(200) }} --no-pager
+      changed_when: false
+      register: logs
+
+    - name: print
+      ansible.builtin.debug:
+        msg: "{{ logs.stdout_lines }}"

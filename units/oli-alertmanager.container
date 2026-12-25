@@ -1,0 +1,24 @@
+# Alertmanager. The ntfy receiver URL is injected into the bind-mounted config
+# by the ansible app role.
+[Unit]
+Description=Alertmanager
+Wants=wg-quick@wg0.service
+After=wg-quick@wg0.service
+
+[Container]
+Image=docker.io/prom/alertmanager:v0.35.0@sha256:e638797febd034838eca8b98cdbd46f951e9bf7f178777aa8669167406a9946c
+ContainerName=mon-alertmanager
+Network=net-monitor.network
+Volume=/apps/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+PublishPort={{ monitoring_bind }}:9093:9093
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

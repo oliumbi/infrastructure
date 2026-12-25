@@ -1,0 +1,8 @@
+[Unit]
+Description=OliUmbi platform backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/oli-backup
+ExecStart=/usr/local/sbin/oli-backup.sh
+Nice=10

@@ -1,0 +1,428 @@
+---
+# Validate the pinned environment manifest. Every image reference must be an
+# immutable vMAJOR.MINOR.PATCH tag in the OliUmbi registry; mutable tags such
+# as latest are rejected so a deploy has a deterministic rollback target.
+- name: environment manifest is pinned
+  ansible.builtin.assert:
+    that:
+      - schemaVersion | default(1) == 1
+      - images is defined
+      - images.platform is defined
+      - images.studio is defined
+      - images.jublawoma is defined
+      - images.unclet is defined
+      - images.zelglihof is defined
+      - images.oliumbi is defined
+      - images.caddy is defined
+      - release is defined
+      - images.platform is match('^ghcr\.io/oliumbi/platform:v[0-9]+\.[0-9]+\.[0-9]+$')
+      - images.studio is match('^ghcr\.io/oliumbi/web-studio:v[0-9]+\.[0-9]+\.[0-9]+$')
+      - images.jublawoma is match('^ghcr\.io/oliumbi/web-jublawoma:v[0-9]+\.[0-9]+\.[0-9]+$')
+      - images.unclet is match('^ghcr\.io/oliumbi/web-unclet:v[0-9]+\.[0-9]+\.[0-9]+$')
+      - images.zelglihof is match('^ghcr\.io/oliumbi/web-zelglihof:v[0-9]+\.[0-9]+\.[0-9]+$')
+      - images.oliumbi is match('^ghcr\.io/oliumbi/web-oliumbi:v[0-9]+\.[0-9]+\.[0-9]+$')
+      - images.caddy is match('^ghcr\.io/oliumbi/infrastructure-caddy:v[0-9]+\.[0-9]+\.[0-9]+$')
+    fail_msg: "Environment manifest must pin ghcr.io/oliumbi/* images to immutable vMAJOR.MINOR.PATCH tags."
+    quiet: true
+
+- name: desired release manifest
+  ansible.builtin.set_fact:
+    desired_manifest:
+      schemaVersion: "{{ schemaVersion | default(1) | int }}"
+      environment: "{{ current_environment | default(environment | default('production')) }}"
+      release: "{{ release }}"
+      images: "{{ images }}"
+
+- name: project directory
+  ansible.builtin.file:
+    path: "{{ project_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: release manifest directory
+  ansible.builtin.file:
+    path: "{{ project_dir }}/release"
+    state: directory
+    mode: "0755"
+
+- name: previous active manifest state
+  ansible.builtin.stat:
+    path: "{{ project_dir }}/release/active.json"
+  register: active_manifest_stat
+
+- name: previous active manifest content
+  ansible.builtin.slurp:
+    src: "{{ project_dir }}/release/active.json"
+  register: active_manifest
+  when: active_manifest_stat.stat.exists
+
+- name: record previous manifest for rollback
+  ansible.builtin.copy:
+    src: "{{ project_dir }}/release/active.json"
+    dest: "{{ project_dir }}/release/previous.json"
+    remote_src: true
+    mode: "0644"
+  when:
+    - record_previous | default(true) | bool
+    - active_manifest_stat.stat.exists
+    - (active_manifest.content | b64decode | from_json) != desired_manifest
+
+# Durable state lives in plain host directories so backup.sh can dump and tar
+# what it covers without container tricks. Ownership matches the container
+# users: postgres 70:70 (its entrypoint also chowns on first start), media
+# 100:100 (uid pinned in the platform image), caddy runs as root. The same
+# paths/preserved ownership carry across the same-host cutover.
+- name: state directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "0750"
+  loop:
+    - { path: "{{ state_dir }}/postgres", owner: "70", group: "70" }
+    - { path: "{{ state_dir }}/media", owner: "100", group: "100" }
+    - { path: "{{ state_dir }}/caddy-data", owner: root, group: root }
+    - { path: "{{ state_dir }}/caddy-config", owner: root, group: root }
+
+# Monitoring containers run as unprivileged users (prometheus/alertmanager/
+# node-exporter are nobody=65534, grafana is 472), so the files must be
+# world-readable and every directory traversable (DR-05). alertmanager.yml is
+# the exception handled below because it carries the webhook secret.
+- name: monitoring configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ project_dir }}/monitoring"
+    - "{{ project_dir }}/monitoring/grafana"
+    - "{{ project_dir }}/monitoring/grafana/provisioning"
+    - "{{ project_dir }}/monitoring/grafana/provisioning/datasources"
+    - "{{ project_dir }}/monitoring/grafana/provisioning/dashboards"
+  notify: restart monitoring
+
+- name: monitoring configuration files
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/monitoring/{{ item }}"
+    dest: "{{ project_dir }}/monitoring/{{ item }}"
+    mode: "0644"
+  loop:
+    - prometheus.yml
+    - alerts.yml
+    - blackbox.yml
+    - grafana/provisioning/datasources/prometheus.yml
+    - grafana/provisioning/dashboards/dashboards.yml
+  notify: restart monitoring
+
+# Dashboards are code too: every JSON file next to the provider is copied on
+# each deploy. `fileglob` is a builtin lookup that runs on the controller.
+- name: grafana dashboards
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ project_dir }}/monitoring/grafana/provisioning/dashboards/{{ item | basename }}"
+    mode: "0644"
+  with_fileglob:
+    - "{{ repo_root }}/monitoring/grafana/provisioning/dashboards/*.json"
+  loop_control:
+    label: "{{ item | basename }}"
+  notify: restart monitoring
+
+# alertmanager runs as nobody (65534) and must read the file, but the webhook
+# URL is a capability: root:65534 0640 keeps it away from other users (DR-05).
+- name: alertmanager configuration
+  ansible.builtin.copy:
+    src: "{{ repo_root }}/monitoring/alertmanager.yml"
+    dest: "{{ project_dir }}/monitoring/alertmanager.yml"
+    owner: root
+    group: "65534"
+    mode: "0640"
+  notify: restart monitoring
+
+- name: alertmanager receiver url
+  ansible.builtin.replace:
+    path: "{{ project_dir }}/monitoring/alertmanager.yml"
+    regexp: __NTFY_WEBHOOK_URL__
+    replace: "{{ vault_ntfy_webhook_url }}"
+  no_log: true
+  notify: restart monitoring
+
+- name: alertmanager configuration permissions
+  ansible.builtin.file:
+    path: "{{ project_dir }}/monitoring/alertmanager.yml"
+    owner: root
+    group: "65534"
+    mode: "0640"
+  notify: restart monitoring
+
+- name: quadlet unit directory
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+# The units are the production topology (units/). They are jinja templates
+# because image references and the monitoring bind address are per-deploy
+# values; everything else is static config.
+- name: application unit files
+  ansible.builtin.template:
+    src: "{{ repo_root }}/units/{{ item }}"
+    dest: "/etc/containers/systemd/{{ item }}"
+    mode: "0644"
+  loop:
+    - net-platform.network
+    - net-monitor.network
+    - vol-prometheus.volume
+    - vol-grafana.volume
+    - oli-postgres.container
+    - oli-migrate.container
+    - oli-platform.container
+    - oli-studio.container
+    - oli-jublawoma.container
+    - oli-unclet.container
+    - oli-zelglihof.container
+    - oli-oliumbi.container
+    - oli-caddy.container
+  notify: restart stack
+
+- name: monitoring unit files
+  ansible.builtin.template:
+    src: "{{ repo_root }}/units/{{ item }}"
+    dest: "/etc/containers/systemd/{{ item }}"
+    mode: "0644"
+  loop:
+    - oli-prometheus.container
+    - oli-alertmanager.container
+    - oli-node-exporter.container
+    - oli-blackbox.container
+    - oli-grafana.container
+    - oli-postgres-exporter.container
+  notify: restart monitoring
+
+# One environment file per unit (0600 root) -- secrets never enter the units.
+- name: application environment files
+  ansible.builtin.template:
+    src: "env-{{ item }}.j2"
+    dest: "/etc/default/oli-{{ item }}"
+    mode: "0600"
+  loop:
+    - postgres
+    - migrate
+    - platform
+    - studio
+    - jublawoma
+    - unclet
+    - zelglihof
+    - oliumbi
+    - caddy
+  no_log: true
+  notify: restart stack
+
+- name: monitoring environment files
+  ansible.builtin.template:
+    src: "env-{{ item }}.j2"
+    dest: "/etc/default/oli-{{ item }}"
+    mode: "0600"
+  loop:
+    - grafana
+    - postgres-exporter
+  no_log: true
+  notify: restart monitoring
+
+- name: systemd reload (generate the units)
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+# Pull what the rendered units reference, so the pinned images in units/ stay
+# the single source of truth.
+- name: images referenced by the units
+  ansible.builtin.shell: sed -n 's/^Image=//p' /etc/containers/systemd/oli-*.container | sort -u
+  register: stack_images
+  changed_when: false
+
+- name: pull images
+  ansible.builtin.command: podman pull {{ item }}
+  loop: "{{ stack_images.stdout_lines }}"
+  changed_when: true
+
+# Postgres and migrations must finish before the runtime role is provisioned
+# and before platform starts.
+- name: database started
+  ansible.builtin.systemd:
+    name: oli-postgres.service
+    state: started
+
+- name: wait for postgres healthy
+  ansible.builtin.command:
+    argv:
+      - podman
+      - inspect
+      - --format
+      - "{{ '{{' }}.State.Health.Status{{ '}}' }}"
+      - platform-db
+  register: postgres_health
+  until: postgres_health.stdout == "healthy"
+  retries: 30
+  delay: 2
+  changed_when: false
+
+# Force the one-shot migrator with the deployed image on every run, not only
+# when the unit file changed: a new platform tag can carry new migrations, and
+# the runtime role must be provisioned against the new schema before startup.
+- name: migrations run with the deployed image
+  ansible.builtin.systemd:
+    name: oli-migrate.service
+    state: restarted
+
+# Provision the runtime DML-only role (plus sequences and studio membership)
+# via postgres/runtime-role.sql, then enable the read-only monitoring login.
+# The migrator role owns schemas/tables/Flyway history and keeps DDL.
+- name: provision platform runtime role
+  ansible.builtin.command:
+    argv:
+      - podman
+      - exec
+      - -i
+      - platform-db
+      - psql
+      - -v
+      - ON_ERROR_STOP=1
+      - -U
+      - "{{ vault_postgres_migrator_user }}"
+      - -d
+      - "{{ vault_postgres_db }}"
+      - -v
+      - "runtime_user={{ vault_platform_database_user }}"
+      - -v
+      - "runtime_password={{ vault_platform_database_password }}"
+    stdin: "{{ lookup('file', repo_root ~ '/postgres/runtime-role.sql') }}"
+  changed_when: false
+  no_log: true
+
+- name: provision monitoring login
+  ansible.builtin.command:
+    argv:
+      - podman
+      - exec
+      - -i
+      - platform-db
+      - psql
+      - -v
+      - ON_ERROR_STOP=1
+      - -U
+      - "{{ vault_postgres_migrator_user }}"
+      - -d
+      - "{{ vault_postgres_db }}"
+    stdin: "ALTER ROLE {{ monitoring_database_user | default('monitoring') }} LOGIN PASSWORD '{{ vault_monitoring_database_password | replace(\"'\", \"''\") }}';"
+  changed_when: false
+  no_log: true
+
+# Connect to the container's own non-loopback address to exercise the scram
+# rule the app/exporter containers use, rather than loopback trust.
+- name: database roles can log in
+  ansible.builtin.command:
+    argv:
+      - podman
+      - exec
+      - -e
+      - "PGPASSWORD={{ item.password }}"
+      - -e
+      - "ROLE_USER={{ item.user }}"
+      - -e
+      - "DB_NAME={{ vault_postgres_db }}"
+      - platform-db
+      - sh
+      - -c
+      - >-
+        psql -h "$(hostname -i | awk '{print $1}')" -U "$ROLE_USER"
+        -d "$DB_NAME" -tAc 'SELECT 1'
+    # Let the inner shell expand $ROLE_USER/$DB_NAME; do not touch the string
+    # on the controller (a password or name must never be re-expanded there).
+    expand_argument_vars: false
+  loop:
+    - { user: "{{ vault_platform_database_user }}", password: "{{ vault_platform_database_password }}" }
+    - { user: "monitoring", password: "{{ vault_monitoring_database_password }}" }
+  loop_control:
+    label: "{{ item.user }}"
+  changed_when: false
+  no_log: true
+
+# Start the declared units, then flush ordered handlers (only units whose
+# config changed are restarted, in dependency order).
+- name: platform unit started
+  ansible.builtin.systemd:
+    name: "oli-{{ item }}.service"
+    state: started
+  loop:
+    - platform
+    - studio
+    - jublawoma
+    - unclet
+    - zelglihof
+    - oliumbi
+    - caddy
+    - prometheus
+    - alertmanager
+    - node-exporter
+    - blackbox
+    - grafana
+    - postgres-exporter
+
+- name: apply pending service restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: wait for platform healthy
+  ansible.builtin.command:
+    argv:
+      - podman
+      - inspect
+      - --format
+      - "{{ '{{' }}.State.Health.Status{{ '}}' }}"
+      - platform
+  register: platform_health
+  until: platform_health.stdout == "healthy"
+  retries: 30
+  delay: 2
+  changed_when: false
+
+- name: wait for web containers healthy
+  ansible.builtin.command:
+    argv:
+      - podman
+      - inspect
+      - --format
+      - "{{ '{{' }}.State.Health.Status{{ '}}' }}"
+      - "{{ item }}"
+  loop:
+    - web-studio
+    - web-jublawoma
+    - web-unclet
+    - web-zelglihof
+    - web-oliumbi
+  register: web_health
+  until: web_health.stdout == "healthy"
+  retries: 30
+  delay: 2
+  changed_when: false
+
+- name: wait for caddy running
+  ansible.builtin.command:
+    argv:
+      - podman
+      - inspect
+      - --format
+      - "{{ '{{' }}.State.Running{{ '}}' }}"
+      - edge-caddy
+  register: caddy_running
+  until: caddy_running.stdout == "true"
+  retries: 15
+  delay: 2
+  changed_when: false
+
+- name: record active release manifest
+  ansible.builtin.copy:
+    dest: "{{ project_dir }}/release/active.json"
+    content: "{{ desired_manifest | to_nice_json }}\n"
+    mode: "0644"
+  when:
+    - (not active_manifest_stat.stat.exists) or ((active_manifest.content | b64decode | from_json) != desired_manifest)

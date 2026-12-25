@@ -3,3 +3,12 @@
 .DS_Store
 Thumbs.db
 .env.local
+ansible/group_vars/all/vault.yml
+ansible/inventory-first-run.yml
+ansible/inventory-local.yml
+ansible/inventory-test.yml
+.vault-pass
+ansible/.vault-pass
+ansible/files/test/test-credentials.txt
+ansible/files/test/age-test.key
+ansible/files/test/wg-laptop.conf

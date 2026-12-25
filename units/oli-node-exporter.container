@@ -1,0 +1,34 @@
+# Node exporter. Host metrics plus the textfile collector directory that the
+# backup and host-housekeeping scripts write freshness metrics into. systemd
+# collector enabled explicitly for UnitFailing/UnitRestartLoop; the start-time
+# flag emits node_systemd_unit_start_time_seconds (RV-01).
+[Unit]
+Description=Node exporter
+Wants=wg-quick@wg0.service
+After=wg-quick@wg0.service
+
+[Container]
+Image=docker.io/prom/node-exporter:v1.12.1@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+ContainerName=mon-node-exporter
+Network=net-monitor.network
+Exec=--path.procfs=/host/proc --path.sysfs=/host/sys --path.rootfs=/rootfs --collector.textfile --collector.textfile.directory=/textfile --collector.systemd --collector.systemd.enable-start-time-metrics
+Volume=/proc:/host/proc:ro
+Volume=/sys:/host/sys:ro
+Volume=/:/rootfs:ro
+Volume=/var/lib/oli-exporter-textfile:/textfile:ro
+# Host systemd access for --collector.systemd (dbus + private socket path).
+Volume=/run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro
+Volume=/run/systemd:/run/systemd:ro
+Environment=DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+PublishPort={{ monitoring_bind }}:9100:9100
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

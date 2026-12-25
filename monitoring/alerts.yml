@@ -1,0 +1,245 @@
+# Alert rules: everything here maps to "do something now".
+# Missing on purpose: log-based alerts (logs are for debugging, metrics are
+# for alerting) and anything external (box-down detection needs a probe
+# outside the box -- tracked in documentation/work/open-work.md).
+# Runbooks live in documentation/runbooks/alerts.md; alertmanager routes to
+# the ntfy webhook injected by the ansible app role from the vault.
+groups:
+  - name: availability
+    rules:
+      - alert: SiteProbeFailing
+        expr: probe_success{job="app-http"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} is not answering"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      - alert: PostgresNotAnswering
+        expr: probe_success{job="postgres-tcp"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "postgres is not accepting connections"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "node exporter is down (host or container problem)"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      # A missing series is not a healthy series: if blackbox or a scrape stops,
+      # probe_success simply disappears and the == 0 rules cannot fire.
+      - alert: ProbeSeriesMissing
+        expr: absent(probe_success{job="app-http"}) or absent(probe_success{job="tls"}) or absent(probe_success{job="postgres-tcp"})
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "a blackbox probe series disappeared (blackbox or scrape failing)"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      - alert: PlatformDown
+        expr: absent(up{job="platform"}) or up{job="platform"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "platform is not exposing metrics (container or metrics endpoint down)"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      # Caddy and postgres-exporter have no blackbox equivalent for their own
+      # scrape endpoint. Their capacity alerts simply disappear if the scrape
+      # target does, so absence itself has to alert (D29).
+      - alert: ScrapeTargetDown
+        expr: up{job=~"caddy|postgres"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} metrics target {{ $labels.instance }} is down"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      - alert: TlsProbeFailing
+        expr: probe_success{job="tls"} == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TLS probe for {{ $labels.instance }} fails (proxy, certificate or routing)"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      # restart loops and stuck units show up as failed/activating services;
+      # the systemd collector is the container-agnostic replacement for the
+      # retired cAdvisor restart rule
+      - alert: UnitFailing
+        expr: node_systemd_unit_state{state="failed", name=~"oli-.*\\.service"} == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.name }} is in a failed state"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+      - alert: UnitRestartLoop
+        expr: changes(node_systemd_unit_start_time_seconds{name=~"oli-.*\\.service"}[1h]) > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.name }} restarted several times in the last hour"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"
+
+  - name: capacity
+    rules:
+      - alert: DiskFillingUp
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "root filesystem is more than 85% full"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#capacity"
+
+      - alert: BackupStale
+        # absent() covers a fresh host (or a backup that never succeeded), where
+        # there is no timestamp series to compare at all (RV-02).
+        expr: absent(oli_backup_last_success_timestamp_seconds) or time() - oli_backup_last_success_timestamp_seconds > 36 * 3600
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "no successful backup on record or none in the last 36 hours"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#backup"
+
+      - alert: HousekeepStale
+        # Weekly host-cleanup timer: 8 days leaves room for one skipped run
+        # before alarming. Application retention is tracked separately below.
+        expr: absent(oli_housekeep_last_success_timestamp_seconds) or time() - oli_housekeep_last_success_timestamp_seconds > 8 * 24 * 3600
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "host housekeeping has not reported a successful run for 8 days"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#capacity"
+
+      - alert: RetentionStale
+        # Platform owns database retention and runs it on a weekly schedule;
+        # missing/zero means no successful run is on record.
+        expr: absent(platform_retention_last_success_timestamp_seconds) or platform_retention_last_success_timestamp_seconds == 0 or time() - platform_retention_last_success_timestamp_seconds > 8 * 24 * 3600
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "platform retention has no successful run or none in the last 8 days"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#retention"
+
+      - alert: RetentionFailures
+        expr: increase(platform_retention_failures_total[1h]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "platform retention failed in the last hour"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#retention"
+
+      # Caddy's duration histogram is the only request counter that carries the
+      # status code. One HTTP server, so this is the portfolio-wide 5xx ratio.
+      - alert: Edge5xxRate
+        expr: >-
+          sum(rate(caddy_http_request_duration_seconds_count{code=~"5.."}[5m]))
+          /
+          sum(rate(caddy_http_request_duration_seconds_count[5m])) > 0.01
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "more than 1% of edge responses are 5xx"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#application"
+
+      - alert: Service5xxRate
+        # Health probes are not user traffic; a flaky dependency check must not
+        # dominate the ratio on a low-traffic portfolio.
+        expr: >-
+          sum by (job) (rate(http_server_requests_seconds_count{status=~"5..",uri!~"/actuator/health(/.*)?"}[5m]))
+          /
+          sum by (job) (rate(http_server_requests_seconds_count{uri!~"/actuator/health(/.*)?"}[5m])) > 0.01
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} returns more than 1% 5xx"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#application"
+
+      - alert: DbPoolSaturated
+        expr: >-
+          sum by (job) (hikaricp_connections_active)
+          /
+          sum by (job) (hikaricp_connections_max) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.job }} database pool is above 90%"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#application"
+
+      - alert: PostgresConnectionsHigh
+        expr: >-
+          sum(pg_stat_activity_count)
+          /
+          max(pg_settings_max_connections) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL is above 80% of max_connections"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#capacity"
+
+      - alert: MessageFailed
+        # Gauge delta: a terminal failure is new information even if the row
+        # stays until housekeeping removes it a year later.
+        expr: delta(messaging_messages{status="failed"}[15m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "a message reached FAILED in the last 15 minutes"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#messaging"
+
+      - alert: QueueStalled
+        expr: messaging_oldest_pending_age_seconds > 1800
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "the oldest pending message is more than 30 minutes old"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#messaging"
+
+      - alert: QueueIntakeStalled
+        # Housekeeping never expires an unprocessed inbox row (PH-5), so an
+        # intake stall has to surface here instead of disappearing in cleanup.
+        expr: messaging_queued_oldest_age_seconds > 1800
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "the oldest unconsumed email inbox row is more than 30 minutes old"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#messaging"
+
+      # Caddy's ACME state is deliberately outside the backup (TD-16): a rebuilt
+      # host re-issues. This alert makes sure re-issuance actually happens
+      # before the current certificate expires.
+      - alert: CertificateExpiringSoon
+        expr: probe_ssl_earliest_cert_expiry{job="tls"} - time() < 14 * 24 * 3600
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "certificate for {{ $labels.instance }} expires within 14 days"
+          runbook: "infrastructure/documentation/runbooks/alerts.md#availability"

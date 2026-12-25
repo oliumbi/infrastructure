@@ -1,0 +1,37 @@
+# Platform API/backend (Spring Boot, :8080). Internal only: browser traffic
+# reaches it through the web containers and Caddy never publishes this port.
+# Media storage is the preserved host directory /var/lib/apps/media owned
+# 100:100 -- the platform image pins its app user to uid 100.
+[Unit]
+Description=Platform service
+Requires=oli-migrate.service
+After=oli-migrate.service
+
+[Container]
+Image={{ images.platform }}
+ContainerName=platform
+Network=net-platform.network
+EnvironmentFile=/etc/default/oli-platform
+Environment=ASSETS_STORAGE_ROOT=/media
+Volume=/var/lib/apps/media:/media
+HealthCmd=wget -q --spider http://127.0.0.1:8080/actuator/health
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=12
+HealthStartPeriod=40s
+# The image already runs as its own unprivileged user; no capabilities are
+# needed.
+DropCapability=ALL
+NoNewPrivileges=true
+Pull=missing
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=5
+# Graceful shutdown: the worker finishes the in-flight send before the unit is
+# stopped (server.shutdown=graceful, scheduler await 30s).
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

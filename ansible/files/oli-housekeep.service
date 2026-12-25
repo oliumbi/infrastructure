@@ -1,0 +1,7 @@
+[Unit]
+Description=OliUmbi platform host housekeeping
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/oli-housekeep.sh
+Nice=10

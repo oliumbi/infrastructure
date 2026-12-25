@@ -1,0 +1,35 @@
+# rendered by ansible from group_vars/vault.yml -- do not edit on the server
+# Quadlet passes this file to `podman run --env-file`, which keeps values
+# literally: do not quote them (quotes would become part of the secret).
+DATABASE_URL=postgresql://platform-db:5432/{{ vault_postgres_db }}
+PLATFORM_DATABASE_USER={{ vault_platform_database_user }}
+PLATFORM_DATABASE_PASSWORD={{ vault_platform_database_password }}
+PLATFORM_FLYWAY_ENABLED=false
+PLATFORM_RETENTION_ENABLED=true
+# Prometheus scrapes /actuator/prometheus on the internal container network
+# only; no port is published. Platform rate limits stay on the safe default
+# (no forwarded-header trust) because web is the only caller.
+MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE=health,prometheus
+PLATFORM_RATE_LIMIT_ENABLED=true
+PLATFORM_RATE_LIMIT_TRUST_FORWARDED_HEADERS=false
+MESSAGING_SMTP_HOST={{ vault_messaging_smtp_host }}
+MESSAGING_SMTP_PORT={{ vault_messaging_smtp_port }}
+MESSAGING_SMTP_USERNAME={{ vault_messaging_smtp_username }}
+MESSAGING_SMTP_PASSWORD={{ vault_messaging_smtp_password }}
+MESSAGING_SMTP_AUTH=true
+MESSAGING_SMTP_TLS=true
+MESSAGING_SMTP_TLS_REQUIRED=true
+MESSAGING_SENDER_EMAIL={{ vault_messaging_sender_email | default(vault_messaging_smtp_username, true) }}
+MESSAGING_NEWSLETTER_SMTP_HOST={{ vault_zelglihof_newsletter_smtp_host | default(vault_messaging_smtp_host, true) }}
+MESSAGING_NEWSLETTER_SMTP_PORT={{ vault_zelglihof_newsletter_smtp_port | default(vault_messaging_smtp_port, true) }}
+MESSAGING_NEWSLETTER_SMTP_USERNAME={{ vault_zelglihof_newsletter_smtp_username | default(vault_zelglihof_newsletter_email, true) }}
+MESSAGING_NEWSLETTER_SMTP_PASSWORD={{ vault_zelglihof_newsletter_smtp_password }}
+MESSAGING_NEWSLETTER_SMTP_AUTH=true
+MESSAGING_NEWSLETTER_SMTP_TLS=true
+MESSAGING_NEWSLETTER_SMTP_TLS_REQUIRED=true
+MESSAGING_NEWSLETTER_SENDER_EMAIL={{ vault_zelglihof_newsletter_email }}
+MESSAGING_WORKER_INITIAL_DELAY_MS=5000
+ZELGLIHOF_PUBLIC_URL={{ vault_zelglihof_public_url }}
+ZELGLIHOF_REQUESTS_EMAIL={{ vault_zelglihof_requests_email }}
+ZELGLIHOF_NEWSLETTER_EMAIL={{ vault_zelglihof_newsletter_email }}
+UNCLET_REQUESTS_EMAIL={{ vault_unclet_requests_email }}
