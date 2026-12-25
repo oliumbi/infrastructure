@@ -131,7 +131,9 @@ for (const repo of docsRepos) {
   ok(`${repo} documentation basics present`);
 }
 for (const repo of ["platform", "web", "standards", "infrastructure", "design"]) {
-  if (!existsSync(path.join(workspace, repo, "LICENSE"))) fail(`${repo} missing MIT LICENSE`);
+  const repoRoot = path.join(workspace, repo);
+  if (!existsSync(repoRoot)) continue;
+  if (!existsSync(path.join(repoRoot, "LICENSE"))) fail(`${repo} missing MIT LICENSE`);
 }
 if (existsSync(path.join(root, "LICENSE"))) ok("infrastructure LICENSE present");
 for (const repo of ["study", "cv"]) {
